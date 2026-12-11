@@ -61,7 +61,7 @@
 <p class="crumb"><a href="../overview.html">High-Level System Design (HLD)</a> › Phase 1: Foundations › Topic 6 of 140 · <span style="color:#7a1f1f;font-weight:700">DEEP</span></p>
 
 <div class="tldr">
-  <strong>0. TL;DR in Simple English —</strong> In an interview or architecture meeting, nobody cares whether storage is <code>182.5 TB</code> or <code>175.2 TB</code>—they care whether it is <strong>Gigabytes, Terabytes, or Petabytes</strong> (the order of magnitude). Back-of-the-Envelope math replaces ugly decimals with <strong>scientific notation ($10^N$), Powers of 2, Time Shortcuts ($1\text{ day} \approx 10^5\text{ s}$), and Jeff Dean's Hardware Latency Numbers</strong> so you never fumble mental division under pressure.
+  <strong>0. TL;DR in Simple English —</strong> In an interview or architecture meeting, nobody cares whether storage is <code>182.5 TB</code> or <code>175.2 TB</code>—they care whether it is <strong>Gigabytes, Terabytes, or Petabytes</strong> (the order of magnitude). Back-of-the-Envelope math replaces ugly decimals with <strong>scientific notation (10<sup>N</sup>), Powers of 2, Time Shortcuts (1 day &approx; 10<sup>5</sup> s), and Jeff Dean's Hardware Latency Numbers</strong> so you never fumble mental division under pressure.
 </div>
 
 <!-- ===================================================================== -->
@@ -89,15 +89,15 @@
 <h2><span class="n">§2</span>Why it exists — How Long-Division Paralysis Ruins Interviews</h2>
 
 <p>
-Watch a candidate freeze in an interview when trying to divide `350,000,000 events / 86,400 seconds/day` by hand:
+Watch a candidate freeze in an interview when trying to divide <code>350,000,000 events / 86,400 seconds/day</code> by hand:
 </p>
 <pre><span class="c">// THE PAINFUL WAY (Candidate stares at whiteboard for 3 minutes doing long division):</span>
 350,000,000 / 86,400 = 350,000 / 86.4 = ... uh ... 4,050.9259? Or 40,509? (Drops a zero and panics!)
 
 <span class="c">// THE POWERS-OF-10 WAY (Done in 4 seconds with zero chance of dropping a zero!):</span>
-350 Million = 3.5 * 10^8
-1 Day       = 10^5 seconds
-QPS         = (3.5 * 10^8) / (10^5) = 3.5 * 10^3 = <span class="h">3,500 QPS!</span> (Within 13% of exact—100% accurate for sizing boxes!)</pre>
+350 Million = 3.5 &times; 10<sup>8</sup>
+1 Day       = 10<sup>5</sup> seconds
+QPS         = (3.5 &times; 10<sup>8</sup>) / (10<sup>5</sup>) = 3.5 &times; 10<sup>3</sup> = <span class="h">3,500 QPS!</span> (Within 13% of exact—100% accurate for sizing boxes!)</pre>
 
 <!-- ===================================================================== -->
 <h2><span class="n">§3</span>How it works — The 4 Mental Tables Every Architect Knows Cold</h2>
@@ -115,46 +115,46 @@ QPS         = (3.5 * 10^8) / (10^5) = 3.5 * 10^3 = <span class="h">3,500 QPS!</s
   </thead>
   <tbody>
     <tr>
-      <td>$2^{10}$</td>
+      <td>2<sup>10</sup></td>
       <td><code>1,024</code></td>
-      <td>$10^3$ (1 Thousand)</td>
+      <td>10<sup>3</sup> (1 Thousand)</td>
       <td><strong>1 KB</strong> (Kilobyte)</td>
-      <td>1 rich database row (`User` or `Order` metadata JSON + B+Tree index entry).</td>
+      <td>1 rich database row (<code>User</code> or <code>Order</code> metadata JSON + B+Tree index entry).</td>
     </tr>
     <tr>
-      <td>$2^{20}$</td>
+      <td>2<sup>20</sup></td>
       <td><code>1,048,576</code></td>
-      <td>$10^6$ (1 Million)</td>
+      <td>10<sup>6</sup> (1 Million)</td>
       <td><strong>1 MB</strong> (Megabyte)</td>
       <td>1 high-res compressed smartphone photo, or 1,000 database rows.</td>
     </tr>
     <tr>
-      <td>$2^{30}$</td>
+      <td>2<sup>30</sup></td>
       <td><code>~1.07 Billion</code></td>
-      <td>$10^9$ (1 Billion)</td>
+      <td>10<sup>9</sup> (1 Billion)</td>
       <td><strong>1 GB</strong> (Gigabyte)</td>
-      <td>1 million 1-KB rows in RAM! (Note: 32-bit signed `int` maxes out at $2^{31}-1 \approx 2.14\text{ Billion}$—why `user_id` must be 64-bit `long`!).</td>
+      <td>1 million 1-KB rows in RAM! (Note: 32-bit signed <code>int</code> maxes out at 2<sup>31</sup> &minus; 1 &approx; 2.14 Billion—why <code>user_id</code> must be 64-bit <code>long</code>!).</td>
     </tr>
     <tr>
-      <td>$2^{40}$</td>
+      <td>2<sup>40</sup></td>
       <td><code>~1.1 Trillion</code></td>
-      <td>$10^{12}$ (1 Trillion)</td>
+      <td>10<sup>12</sup> (1 Trillion)</td>
       <td><strong>1 TB</strong> (Terabyte)</td>
       <td>1 billion 1-KB database rows (fits on 1 modern NVMe SSD).</td>
     </tr>
     <tr>
-      <td>$2^{50}$</td>
+      <td>2<sup>50</sup></td>
       <td><code>~1.12 Quadrillion</code></td>
-      <td>$10^{15}$ (1 Quadrillion)</td>
+      <td>10<sup>15</sup> (1 Quadrillion)</td>
       <td><strong>1 PB</strong> (Petabyte)</td>
       <td>1,000 TB — large multi-year media/analytics cluster in S3/HDFS.</td>
     </tr>
     <tr>
-      <td>$2^{64}$</td>
-      <td><code>~1.84 &times; 10^{19}</code></td>
-      <td>$1.8 \times 10^{19}$</td>
+      <td>2<sup>64</sup></td>
+      <td><code>~1.84 &times; 10<sup>19</sup></code></td>
+      <td>1.8 &times; 10<sup>19</sup></td>
       <td><strong>64-Bit ID Space</strong></td>
-      <td>Snowflake ID / Consistent Hash Ring space ($[0, 2^{64}-1]$) — never overflows in our lifetime.</td>
+      <td>Snowflake ID / Consistent Hash Ring space ([0, 2<sup>64</sup> &minus; 1]) — never overflows in our lifetime.</td>
     </tr>
   </tbody>
 </table>
@@ -165,11 +165,11 @@ QPS         = (3.5 * 10^8) / (10^5) = 3.5 * 10^3 = <span class="h">3,500 QPS!</s
     <tr><th>Time Period</th><th>Exact Seconds</th><th>Mental Math Shortcut</th><th>Quick Rule Derived from This</th></tr>
   </thead>
   <tbody>
-    <tr><td><strong>1 Hour</strong></td><td><code>3,600 s</code></td><td>$3.6 \times 10^3 \approx \mathbf{4 \times 10^3\text{ s}}$</td><td>`3.6M requests/hour = 1,000 QPS`</td></tr>
-    <tr><td><strong>1 Day</strong></td><td><code>86,400 s</code></td><td>$\mathbf{10^5\text{ seconds}}$ (`100,000 s`)</td><td><strong>`100,000 requests/day = 1 QPS`</strong> · <strong>`100M requests/day = 1,000 QPS`</strong></td></tr>
-    <tr><td><strong>1 Month (30d)</strong></td><td><code>2,592,000 s</code></td><td>$\mathbf{2.5 \times 10^6\text{ s}}$ (`2.5M s`)</td><td>`250M requests/month = 100 QPS`</td></tr>
-    <tr><td><strong>1 Year (365d)</strong></td><td><code>31,536,000 s</code></td><td>$\mathbf{3 \times 10^7\text{ s}}$ (`30M s`)</td><td>`30B requests/year = 1,000 QPS` (Fun fact: $1\text{ year} \approx \pi \times 10^7\text{ s}$!)</td></tr>
-    <tr><td><strong>5 Years</strong></td><td><code>~1.57 &times; 10^8 s</code></td><td>$\mathbf{1.5 \times 10^8\text{ s}}$ (`~2,000 days`)</td><td>`Daily Storage &times; 2,000 = 5-Year Storage` (including ~10% buffer!)</td></tr>
+    <tr><td><strong>1 Hour</strong></td><td><code>3,600 s</code></td><td>3.6 &times; 10<sup>3</sup> &approx; <strong>4 &times; 10<sup>3</sup> s</strong></td><td><code>3.6M requests/hour = 1,000 QPS</code></td></tr>
+    <tr><td><strong>1 Day</strong></td><td><code>86,400 s</code></td><td><strong>10<sup>5</sup> seconds</strong> (<code>100,000 s</code>)</td><td><strong><code>100,000 requests/day = 1 QPS</code></strong> &middot; <strong><code>100M requests/day = 1,000 QPS</code></strong></td></tr>
+    <tr><td><strong>1 Month (30d)</strong></td><td><code>2,592,000 s</code></td><td><strong>2.5 &times; 10<sup>6</sup> s</strong> (<code>2.5M s</code>)</td><td><code>250M requests/month = 100 QPS</code></td></tr>
+    <tr><td><strong>1 Year (365d)</strong></td><td><code>31,536,000 s</code></td><td><strong>3 &times; 10<sup>7</sup> s</strong> (<code>30M s</code>)</td><td><code>30B requests/year = 1,000 QPS</code> (Fun fact: 1 year &approx; &pi; &times; 10<sup>7</sup> s!)</td></tr>
+    <tr><td><strong>5 Years</strong></td><td><code>~1.57 &times; 10<sup>8</sup> s</code></td><td><strong>1.5 &times; 10<sup>8</sup> s</strong> (<code>~2,000 days</code>)</td><td><code>Daily Storage &times; 2,000 = 5-Year Storage</code> (including ~10% buffer!)</td></tr>
   </tbody>
 </table>
 
@@ -204,13 +204,13 @@ Grounded in Jeff Dean and Peter Norvig's classic benchmarks updated for modern N
       <td><strong>Main RAM Read</strong></td>
       <td><code>~100 ns</code></td>
       <td><code>~20 – 50 GB/s</code></td>
-      <td>Why in-process L1 Cache (`Caffeine`) can serve millions of lookups/sec without network cost.</td>
+      <td>Why in-process L1 Cache (<code>Caffeine</code>) can serve millions of lookups/sec without network cost.</td>
     </tr>
     <tr>
       <td><strong>Compress 1 KB with Snappy / LZ4</strong></td>
       <td><code>~2 – 3 &mu;s</code></td>
       <td><code>~500 MB/s per core</code></td>
-      <td>Compressing JSON payloads before sending to Redis or Kafka saves 70% network/disk I/O for only `2 &mu;s` of CPU!</td>
+      <td>Compressing JSON payloads before sending to Redis or Kafka saves 70% network/disk I/O for only <code>2 &mu;s</code> of CPU!</td>
     </tr>
     <tr>
       <td><strong>NVMe SSD Random 4KB Read</strong></td>
@@ -219,7 +219,7 @@ Grounded in Jeff Dean and Peter Norvig's classic benchmarks updated for modern N
       <td><strong>1,000&times; slower than RAM!</strong> Why missing the RAM buffer pool on a SQL query drops QPS by orders of magnitude.</td>
     </tr>
     <tr>
-      <td><strong>NVMe SSD Sequential Write (`1 MB`)</strong></td>
+      <td><strong>NVMe SSD Sequential Write (<code>1 MB</code>)</strong></td>
       <td><code>~200 – 500 &mu;s</code></td>
       <td><code>~2 – 5 GB/s</code></td>
       <td>Sequential disk append is 10&times;–100&times; faster than random seeks—why WAL, Kafka, and LSM-Trees append sequentially!</td>
@@ -228,13 +228,13 @@ Grounded in Jeff Dean and Peter Norvig's classic benchmarks updated for modern N
       <td><strong>Same-Availability-Zone Network RTT</strong></td>
       <td><code>~250 – 500 &mu;s</code></td>
       <td><code>10 – 100 Gbps</code></td>
-      <td>Calling Redis or another microservice in the same AZ takes `~0.5 ms` (5,000&times; slower than local RAM).</td>
+      <td>Calling Redis or another microservice in the same AZ takes <code>~0.5 ms</code> (5,000&times; slower than local RAM).</td>
     </tr>
     <tr>
       <td><strong>Cross-AZ Network RTT (Same Region)</strong></td>
       <td><code>~1 – 2 ms</code></td>
       <td><code>10 – 100 Gbps</code></td>
-      <td>Synchronous Multi-AZ DB replication (`RPO=0`) adds only `~1.5 ms` to every write commit!</td>
+      <td>Synchronous Multi-AZ DB replication (<code>RPO=0</code>) adds only <code>~1.5 ms</code> to every write commit!</td>
     </tr>
     <tr>
       <td><strong>Cross-Continent RTT (US &harr; EU / Asia)</strong></td>
@@ -267,18 +267,18 @@ Typical JSON API Payload / Social Post Metadata Row = <span class="h">~500 Bytes
   </thead>
   <tbody>
     <tr>
-      <td><em>"Can we keep a mapping of `user_id (8B) -> last_active_timestamp (8B)` for all 500 Million daily active users in RAM?"</em></td>
-      <td>$(5 \times 10^8\text{ users}) \times (16\text{ B} + 32\text{ B hash-entry overhead}) \approx 5 \times 10^8 \times 50\text{ B} = 2.5 \times 10^{10}\text{ B} = \mathbf{25\text{ GB of RAM}}$.</td>
+      <td><em>"Can we keep a mapping of <code>user_id (8B) -&gt; last_active_timestamp (8B)</code> for all 500 Million daily active users in RAM?"</em></td>
+      <td>(5 &times; 10<sup>8</sup> users) &times; (16 B + 32 B hash-entry overhead) &approx; 5 &times; 10<sup>8</sup> &times; 50 B = 2.5 &times; 10<sup>10</sup> B = <strong>25 GB of RAM</strong>.</td>
       <td><strong>Yes!</strong> 25 GB fits easily on a single 64 GB Redis node (plus 1 replica for HA).</td>
     </tr>
     <tr>
-      <td><em>"4 Million Uber drivers send a GPS ping (`driver_id + lat + lon + timestamp = 32B`, or `~100B` with packet headers) every 4 seconds. What is QPS and RAM needed for current locations?"</em></td>
-      <td>$\text{Write QPS} = \frac{4 \times 10^6}{4\text{ s}} = \mathbf{10^6\text{ writes/sec (1M QPS)}}$.<br/>$\text{RAM for latest position of 4M drivers} = 4 \times 10^6 \times 100\text{ B} = \mathbf{400\text{ MB}}$.</td>
+      <td><em>"4 Million Uber drivers send a GPS ping (<code>driver_id + lat + lon + timestamp = 32B</code>, or <code>~100B</code> with packet headers) every 4 seconds. What is QPS and RAM needed for current locations?"</em></td>
+      <td>Write QPS = (4 &times; 10<sup>6</sup>) / 4 s = <strong>10<sup>6</sup> writes/sec (1M QPS)</strong>.<br/>RAM for latest position of 4M drivers = 4 &times; 10<sup>6</sup> &times; 100 B = <strong>400 MB</strong>.</td>
       <td>400 MB is tiny in RAM, <strong>but 1,000,000 writes/sec cannot hit a disk SQL DB</strong>—store live locations in a sharded in-memory Redis/Geohash cluster!</td>
     </tr>
     <tr>
       <td><em>"A video service receives 1,000 hours of raw video uploaded per minute. After transcoding into 3 resolutions (avg 1 GB/hour total), how much daily storage is needed?"</em></td>
-      <td>$1,000\text{ hr/min} \times 60\text{ min/hr} \times 24\text{ hr/day} = 1.44 \times 10^6\text{ hours/day}$.<br/>$1.44 \times 10^6 \times 1\text{ GB} = \mathbf{1.44\text{ PB/day}}$.</td>
+      <td>1,000 hr/min &times; 60 min/hr &times; 24 hr/day = 1.44 &times; 10<sup>6</sup> hours/day.<br/>1.44 &times; 10<sup>6</sup> &times; 1 GB = <strong>1.44 PB/day</strong>.</td>
       <td>Needs Petabyte-scale Object Storage (S3) + lifecycle tiering to cold storage for unwatched videos.</td>
     </tr>
   </tbody>
@@ -288,13 +288,13 @@ Typical JSON API Payload / Social Post Metadata Row = <span class="h">~500 Bytes
 <h2><span class="n">§5</span>Explain it to a 12-year-old (The Feynman Pass)</h2>
 
 <p>
-Why do we round `86,400 seconds` to `100,000 seconds`?
+Why do we round <code>86,400 seconds</code> to <code>100,000 seconds</code>?
 </p>
 <p>
 Imagine you are packing for a camping trip and ask: <em>"Will all our gear fit in the trunk of Mom's sedan, or do we need to rent a moving truck?"</em>
 </p>
 <p>
-To answer that question, you do <strong>not</strong> need a laser ruler to measure whether your sleeping bag is `42.37 inches` or `45.00 inches` long! You just need to know if you are packing <strong>3 backpacks</strong> (fits in the car = 1 PostgreSQL server) or <strong>300 refrigerators</strong> (needs a convoy of 18-wheelers = 64 sharded servers + S3). Rounding to powers of 10 lets you spot "3 backpacks vs 300 refrigerators" in 5 seconds in your head!
+To answer that question, you do <strong>not</strong> need a laser ruler to measure whether your sleeping bag is <code>42.37 inches</code> or <code>45.00 inches</code> long! You just need to know if you are packing <strong>3 backpacks</strong> (fits in the car = 1 PostgreSQL server) or <strong>300 refrigerators</strong> (needs a convoy of 18-wheelers = 64 sharded servers + S3). Rounding to powers of 10 lets you spot "3 backpacks vs 300 refrigerators" in 5 seconds in your head!
 </p>
 
 <!-- ===================================================================== -->
@@ -326,17 +326,17 @@ Using Table 3 (Hardware Latency Physics), you can predict the latency of any pro
 <!-- ===================================================================== -->
 <h2><span class="n">§8</span>Pitfalls &amp; Traps</h2>
 
-<div class="pitfall"><strong>⚠️ Pitfall 1 — Storing UUIDs as 36-Character Strings Instead of 16-Byte Binary (`UUID` / `BIGINT`):</strong> At 10 Billion rows, a 36-byte string UUID costs `360 GB` in the primary key index alone (plus `360 GB` in every foreign key index!), whereas an 8-byte `BIGINT` Snowflake ID costs only `80 GB` and inserts sequentially into B+Tree pages without random page splits!</div>
+<div class="pitfall"><strong>⚠️ Pitfall 1 — Storing UUIDs as 36-Character Strings Instead of 16-Byte Binary (<code>UUID</code> / <code>BIGINT</code>):</strong> At 10 Billion rows, a 36-byte string UUID costs <code>360 GB</code> in the primary key index alone (plus <code>360 GB</code> in every foreign key index!), whereas an 8-byte <code>BIGINT</code> Snowflake ID costs only <code>80 GB</code> and inserts sequentially into B+Tree pages without random page splits!</div>
 
-<div class="pitfall"><strong>⚠️ Pitfall 2 — Forgetting Java Object Header Overhead in In-Memory Calculations:</strong> In a 64-bit JVM (`java/06-memory-model-and-gc`), every `new Object()` has a 12-to-16 byte object header, and a `HashMap.Node` adds 32 bytes per entry. Storing 100 million tiny 8-byte `Long` objects in a `HashMap<Long, Long>` in JVM heap takes `~6–8 GB` of RAM, not `1.6 GB`! Use primitive arrays/off-heap buffers when memory density matters.</div>
+<div class="pitfall"><strong>⚠️ Pitfall 2 — Forgetting Java Object Header Overhead in In-Memory Calculations:</strong> In a 64-bit JVM (<code>java/06-memory-model-and-gc</code>), every <code>new Object()</code> has a 12-to-16 byte object header, and a <code>HashMap.Node</code> adds 32 bytes per entry. Storing 100 million tiny 8-byte <code>Long</code> objects in a <code>HashMap&lt;Long, Long&gt;</code> in JVM heap takes <code>~6–8 GB</code> of RAM, not <code>1.6 GB</code>! Use primitive arrays/off-heap buffers when memory density matters.</div>
 
 <!-- ===================================================================== -->
 <h2><span class="n">§9</span>Recap &amp; Quick Cheat-Sheet</h2>
 
 <ul class="recap">
-  <li><strong>Always Convert to Scientific Notation ($a \times 10^b$):</strong> Divide coefficients, subtract exponents, never lose a zero.</li>
-  <li><strong>Golden Time Anchor:</strong> $1\text{ day} \approx 10^5\text{ seconds} \implies 100\text{M events/day} = 1,000\text{ QPS}$; $5\text{ years} \approx 2,000\text{ days}$.</li>
-  <li><strong>Golden Latency Ladder:</strong> RAM (`100 ns`) $\to$ SSD (`100 \mu s` = $1,000\times$) $\to$ Same-AZ Network (`500 \mu s`) $\to$ Cross-AZ (`1.5 ms`) $\to$ Cross-Ocean (`100 ms` = $1,000,000\times$).</li>
+  <li><strong>Always Convert to Scientific Notation (a &times; 10<sup>b</sup>):</strong> Divide coefficients, subtract exponents, never lose a zero.</li>
+  <li><strong>Golden Time Anchor:</strong> 1 day &approx; 10<sup>5</sup> seconds &rArr; 100M events/day = 1,000 QPS; 5 years &approx; 2,000 days.</li>
+  <li><strong>Golden Latency Ladder:</strong> RAM (<code>100 ns</code>) &rarr; SSD (<code>100 &mu;s</code> = 1,000&times;) &rarr; Same-AZ Network (<code>500 &mu;s</code>) &rarr; Cross-AZ (<code>1.5 ms</code>) &rarr; Cross-Ocean (<code>100 ms</code> = 1,000,000&times;).</li>
 </ul>
 
 <!-- ===================================================================== -->
@@ -345,10 +345,10 @@ Using Table 3 (Hardware Latency Physics), you can predict the latency of any pro
 <div class="gate">
   <h3>🎯 Socratic Verification Gate — Topic 006 (Score &ge; 4/5 Required)</h3>
   <ol>
-    <li><strong><code>[theory]</code>:</strong> Why is inserting random `UUIDv4` primary keys into a disk-backed SQL B+Tree table much slower at 500M rows than inserting sequential 64-bit `Snowflake` IDs or `UUIDv7` (time-ordered UUIDs)? Use <strong>Universal Law 1</strong>.</li>
-    <li><strong><code>[practical]</code> (No Calculator — Pure Powers of 10):</strong> A logging system ingests `600 Billion` log lines per day. Each log line is `500 Bytes` (before compression) and compresses $5\times$ with LZ4. In 30 seconds using powers of 10, calculate: (a) Average Write QPS, (b) Compressed daily storage in TB, and (c) How many Kafka brokers are needed if 1 broker handles `200 MB/s`.</li>
-    <li><strong><code>[diagram]</code>:</strong> Using the Hardware Latency Ladder, trace the total server-side time of an API call that makes <strong>1 synchronous cross-continent database call from US-East to EU-West (`100 ms` RTT)</strong> vs reading from a <strong>local regional Redis replica (`0.5 ms`)</strong>. By what factor is the local Redis read faster?</li>
-    <li><strong><code>[trade-offs]</code>:</strong> Compressing a `10 KB` JSON payload with LZ4/Snappy takes `~20 microseconds` of CPU and shrinks it to `2 KB`. When is that trade-off a huge win, and when should you skip compression?</li>
+    <li><strong><code>[theory]</code>:</strong> Why is inserting random <code>UUIDv4</code> primary keys into a disk-backed SQL B+Tree table much slower at 500M rows than inserting sequential 64-bit <code>Snowflake</code> IDs or <code>UUIDv7</code> (time-ordered UUIDs)? Use <strong>Universal Law 1</strong>.</li>
+    <li><strong><code>[practical]</code> (No Calculator — Pure Powers of 10):</strong> A logging system ingests <code>600 Billion</code> log lines per day. Each log line is <code>500 Bytes</code> (before compression) and compresses 5&times; with LZ4. In 30 seconds using powers of 10, calculate: (a) Average Write QPS, (b) Compressed daily storage in TB, and (c) How many Kafka brokers are needed if 1 broker handles <code>200 MB/s</code>.</li>
+    <li><strong><code>[diagram]</code>:</strong> Using the Hardware Latency Ladder, trace the total server-side time of an API call that makes <strong>1 synchronous cross-continent database call from US-East to EU-West (<code>100 ms</code> RTT)</strong> vs reading from a <strong>local regional Redis replica (<code>0.5 ms</code>)</strong>. By what factor is the local Redis read faster?</li>
+    <li><strong><code>[trade-offs]</code>:</strong> Compressing a <code>10 KB</code> JSON payload with LZ4/Snappy takes <code>~20 microseconds</code> of CPU and shrinks it to <code>2 KB</code>. When is that trade-off a huge win, and when should you skip compression?</li>
   </ol>
 </div>
 

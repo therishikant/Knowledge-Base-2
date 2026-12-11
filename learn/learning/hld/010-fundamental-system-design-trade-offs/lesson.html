@@ -86,14 +86,14 @@
 <h2><span class="n">§2</span>Why it exists — Why "I'll Just Use Kafka + Redis + Sharded Cassandra Everywhere!" Fails</h2>
 
 <p>
-Why do candidates who throw every buzzword (`Kafka + Redis + Cassandra + Elasticsearch + Kubernetes`) at a simple problem fail Staff-level interviews?
+Why do candidates who throw every buzzword (<code>Kafka + Redis + Cassandra + Elasticsearch + Kubernetes</code>) at a simple problem fail Staff-level interviews?
 </p>
 <ul>
   <li>Because every single box you add to a diagram <strong>solves one bottleneck by creating a brand-new problem</strong> (Universal Law 5):
     <ul>
       <li>Add <strong>Redis Cache (Box 4)</strong> to speed up DB reads? You now own <strong>stale reads, dual-write race conditions, and cache stampedes</strong> when a hot key expires!</li>
       <li>Add <strong>Kafka (Box 5)</strong> to decouple writes? You now own <strong>out-of-order events, duplicate delivery (requiring idempotency), and consumer lag</strong> where users don't see their own updates immediately!</li>
-      <li>Add <strong>Database Sharding (Box 6)</strong> to scale writes? You just lost <strong>ACID cross-shard transactions, `JOIN` queries, and global secondary indexes</strong>, and gained <strong>celebrity hot-shard bottlenecks</strong>!</li>
+      <li>Add <strong>Database Sharding (Box 6)</strong> to scale writes? You just lost <strong>ACID cross-shard transactions, <code>JOIN</code> queries, and global secondary indexes</strong>, and gained <strong>celebrity hot-shard bottlenecks</strong>!</li>
     </ul>
   </li>
 </ul>
@@ -115,43 +115,43 @@ Why do candidates who throw every buzzword (`Kafka + Redis + Cassandra + Elastic
     <tr>
       <td><strong>1. Consistency vs Latency/Availability (PACELC — Law 4)</strong></td>
       <td><strong>Strong Consistency (Linearizable / Sync Quorum):</strong> Money ledger, seat booking, auth revocation. <em>Tax:</em> Higher write latency + unavailable if quorum is lost.</td>
-      <td><strong>Eventual Consistency (Async Replication / Cache):</strong> Social feeds, likes, comments, search index. <em>Tax:</em> Stale reads for `10–500 ms`; requires conflict resolution.</td>
+      <td><strong>Eventual Consistency (Async Replication / Cache):</strong> Social feeds, likes, comments, search index. <em>Tax:</em> Stale reads for <code>10–500 ms</code>; requires conflict resolution.</td>
       <td><strong>Read-Your-Own-Writes</strong>: Route the author's own reads to the Primary/local cache for 5 seconds, while everyone else reads from async replicas!</td>
     </tr>
     <tr>
       <td><strong>2. Read-Optimized vs Write-Optimized Storage (Law 1)</strong></td>
-      <td><strong>Read-Optimized (B+Tree + Denormalized Views + Secondary Indexes):</strong> Fast point &amp; range reads (`1 disk seek`). <em>Tax:</em> Every write must update 5 indexes in-place (random I/O amplification).</td>
-      <td><strong>Write-Optimized (LSM-Tree + Append-Only Log, e.g., Cassandra/RocksDB/Kafka):</strong> Blazing sequential writes (`~100K/s`). <em>Tax:</em> Reads must check MemTable + multiple SSTables (needs Bloom filters + compaction CPU).</td>
+      <td><strong>Read-Optimized (B+Tree + Denormalized Views + Secondary Indexes):</strong> Fast point &amp; range reads (<code>1 disk seek</code>). <em>Tax:</em> Every write must update 5 indexes in-place (random I/O amplification).</td>
+      <td><strong>Write-Optimized (LSM-Tree + Append-Only Log, e.g., Cassandra/RocksDB/Kafka):</strong> Blazing sequential writes (<code>~100K/s</code>). <em>Tax:</em> Reads must check MemTable + multiple SSTables (needs Bloom filters + compaction CPU).</td>
       <td><strong>CQRS (Topic 028):</strong> Write to an append-only ledger/SQL primary, and project async read-optimized views into Elasticsearch/Redis.</td>
     </tr>
     <tr>
       <td><strong>3. Synchronous RPC vs Asynchronous Messaging (Law 3)</strong></td>
       <td><strong>Synchronous (REST / gRPC):</strong> Caller needs immediate answer (e.g., Login, Fetch Profile, Reserve Inventory). <em>Tax:</em> Temporal coupling, tail-latency amplification, cascading failures.</td>
       <td><strong>Asynchronous (Kafka / SQS):</strong> Caller only needs durable acknowledgment (e.g., Video transcoding, Email receipt, Analytics). <em>Tax:</em> Client must poll/listen via WebSocket; requires Idempotent Consumers + DLQ.</td>
-      <td><strong>Sync Validation + Async Execution:</strong> Validate &amp; persist `PENDING` record synchronously (`202 Accepted`), then process heavy workflow via Outbox + Kafka.</td>
+      <td><strong>Sync Validation + Async Execution:</strong> Validate &amp; persist <code>PENDING</code> record synchronously (<code>202 Accepted</code>), then process heavy workflow via Outbox + Kafka.</td>
     </tr>
     <tr>
       <td><strong>4. Push (Fan-Out-on-Write) vs Pull (Fan-Out-on-Read)</strong></td>
-      <td><strong>Fan-Out-on-Write (Push to followers' Redis inboxes on post creation):</strong> Makes reading the home feed `O(1)` (`1 ms`). <em>Tax:</em> When a celebrity with `50M followers` posts, `50M` Redis writes cause a massive write storm!</td>
-      <td><strong>Fan-Out-on-Read (Pull &amp; merge followed users' posts at read time):</strong> Posting is `O(1)` (`1 write`). <em>Tax:</em> Reading a feed requires querying 500 followed creators and sorting at read time (slow!).</td>
-      <td><strong>Hybrid Fan-Out (Topic 118):</strong> Push on write for normal users (`< 100K` followers); Pull on read and merge at query time ONLY for celebrities (`> 100K` followers)!</td>
+      <td><strong>Fan-Out-on-Write (Push to followers' Redis inboxes on post creation):</strong> Makes reading the home feed <code>O(1)</code> (<code>1 ms</code>). <em>Tax:</em> When a celebrity with <code>50M followers</code> posts, <code>50M</code> Redis writes cause a massive write storm!</td>
+      <td><strong>Fan-Out-on-Read (Pull &amp; merge followed users' posts at read time):</strong> Posting is <code>O(1)</code> (<code>1 write</code>). <em>Tax:</em> Reading a feed requires querying 500 followed creators and sorting at read time (slow!).</td>
+      <td><strong>Hybrid Fan-Out (Topic 118):</strong> Push on write for normal users (<code>&lt; 100K</code> followers); Pull on read and merge at query time ONLY for celebrities (<code>&gt; 100K</code> followers)!</td>
     </tr>
     <tr>
       <td><strong>5. Stateless vs Stateful Compute (Law 2)</strong></td>
-      <td><strong>Stateless Compute (REST API pods):</strong> Instant horizontal auto-scaling, zero-cost crashes, easy deploys. <em>Tax:</em> Every request pays `0.5 ms` network RTT to fetch state from Redis/DB.</td>
-      <td><strong>Stateful Compute (WebSocket Gateways, In-Memory Game Servers, Stream Processors):</strong> Ultra-low `100 ns` local memory latency, persistent sockets. <em>Tax:</em> Sticky routing, complex state migration on crash.</td>
-      <td>Keep business logic <strong>Stateless</strong>, and isolate stateful connection handling into a thin **Connection Gateway tier** backed by Redis Pub/Sub.</td>
+      <td><strong>Stateless Compute (REST API pods):</strong> Instant horizontal auto-scaling, zero-cost crashes, easy deploys. <em>Tax:</em> Every request pays <code>0.5 ms</code> network RTT to fetch state from Redis/DB.</td>
+      <td><strong>Stateful Compute (WebSocket Gateways, In-Memory Game Servers, Stream Processors):</strong> Ultra-low <code>100 ns</code> local memory latency, persistent sockets. <em>Tax:</em> Sticky routing, complex state migration on crash.</td>
+      <td>Keep business logic <strong>Stateless</strong>, and isolate stateful connection handling into a thin <strong>Connection Gateway tier</strong> backed by Redis Pub/Sub.</td>
     </tr>
     <tr>
       <td><strong>6. Exact Accuracy vs Probabilistic Speed &amp; Memory</strong></td>
-      <td><strong>Exact (`COUNT(DISTINCT user_id)` or `SELECT FOR UPDATE`):</strong> Required for billing and inventory. <em>Tax:</em> `O(N)` memory (`800 MB` per 100M users) and heavy lock contention.</td>
-      <td><strong>Approximate (HyperLogLog, Bloom Filter, Count-Min Sketch):</strong> Video view counts, trending topics, cache-miss checks. <em>Tax:</em> `~0.8%` bounded error or `1%` false-positive rate.</td>
-      <td>Use **HyperLogLog (`12 KB` RAM)** for real-time public view counters + **Async Kafka Batch** to reconcile exact billing daily.</td>
+      <td><strong>Exact (<code>COUNT(DISTINCT user_id)</code> or <code>SELECT FOR UPDATE</code>):</strong> Required for billing and inventory. <em>Tax:</em> <code>O(N)</code> memory (<code>800 MB</code> per 100M users) and heavy lock contention.</td>
+      <td><strong>Approximate (HyperLogLog, Bloom Filter, Count-Min Sketch):</strong> Video view counts, trending topics, cache-miss checks. <em>Tax:</em> <code>~0.8%</code> bounded error or <code>1%</code> false-positive rate.</td>
+      <td>Use <strong>HyperLogLog (<code>12 KB</code> RAM)</strong> for real-time public view counters + <strong>Async Kafka Batch</strong> to reconcile exact billing daily.</td>
     </tr>
     <tr>
       <td><strong>7. Normalization (3NF) vs Denormalization</strong></td>
-      <td><strong>Normalized (3NF SQL):</strong> Zero data duplication; updating a username updates 1 row. <em>Tax:</em> Expensive multi-table `JOIN`s (impossible across shards!).</td>
-      <td><strong>Denormalized (Embed `author_name` inside every comment document):</strong> Single-query `O(1)` read with zero joins. <em>Tax:</em> Write amplification when `author_name` changes.</td>
+      <td><strong>Normalized (3NF SQL):</strong> Zero data duplication; updating a username updates 1 row. <em>Tax:</em> Expensive multi-table <code>JOIN</code>s (impossible across shards!).</td>
+      <td><strong>Denormalized (Embed <code>author_name</code> inside every comment document):</strong> Single-query <code>O(1)</code> read with zero joins. <em>Tax:</em> Write amplification when <code>author_name</code> changes.</td>
       <td>Store source of truth normalized in domain service, and cache/index denormalized read payloads with short TTLs + event-driven invalidation.</td>
     </tr>
   </tbody>
@@ -215,9 +215,9 @@ Why do candidates who throw every buzzword (`Kafka + Redis + Cassandra + Elastic
 <div class="callout">
   <strong>Memorize This 3-Sentence Speaking Template Whenever You Propose Any Component:</strong>
   <ol>
-    <li><strong>Sentence 1 (Why We Chose X):</strong> <em>"For `[Component/Path]`, I am choosing `[Option A]` over `[Option B]` because our dominant constraint from capacity/NFR analysis is `[e.g., 60,000 Peak Read QPS at p99 &lt; 150ms]`."</em></li>
-    <li><strong>Sentence 2 (The Tax We Knowingly Accept — Law 5):</strong> <em>"The trade-off we accept with `[Option A]` is `[e.g., up to 2 seconds of eventual consistency / stale cache window after an edit]`."</em></li>
-    <li><strong>Sentence 3 (How We Mitigate the Edge Case):</strong> <em>"To prevent that trade-off from hurting user experience, we mitigate it with `[e.g., Read-Your-Own-Writes routing for the author + event-driven cache invalidation]`."</em></li>
+    <li><strong>Sentence 1 (Why We Chose X):</strong> <em>"For <code>[Component/Path]</code>, I am choosing <code>[Option A]</code> over <code>[Option B]</code> because our dominant constraint from capacity/NFR analysis is <code>[e.g., 60,000 Peak Read QPS at p99 &lt; 150ms]</code>."</em></li>
+    <li><strong>Sentence 2 (The Tax We Knowingly Accept — Law 5):</strong> <em>"The trade-off we accept with <code>[Option A]</code> is <code>[e.g., up to 2 seconds of eventual consistency / stale cache window after an edit]</code>."</em></li>
+    <li><strong>Sentence 3 (How We Mitigate the Edge Case):</strong> <em>"To prevent that trade-off from hurting user experience, we mitigate it with <code>[e.g., Read-Your-Own-Writes routing for the author + event-driven cache invalidation]</code>."</em></li>
   </ol>
   <p>Speaking in this 3-sentence structure makes it almost impossible for an interviewer to catch you off-guard, because you just answered their follow-up probe before they even asked it!</p>
 </div>
@@ -226,7 +226,7 @@ Why do candidates who throw every buzzword (`Kafka + Redis + Cassandra + Elastic
 <h2><span class="n">§5</span>Explain it to a 12-year-old (The Feynman Pass)</h2>
 
 <p>
-Why can't we build one car that is simultaneously a <strong>Formula 1 race car</strong> (`220 mph`), a <strong>dump truck</strong> (carries `20 tons of rocks`), and a <strong>Toyota Prius</strong> (`60 miles per gallon` and costs `$25,000`)?
+Why can't we build one car that is simultaneously a <strong>Formula 1 race car</strong> (<code>220 mph</code>), a <strong>dump truck</strong> (carries <code>20 tons of rocks</code>), and a <strong>Toyota Prius</strong> (<code>60 miles per gallon</code> and costs <code>$25,000</code>)?
 </p>
 <p>
 Because physics forces trade-offs! Making the engine huge to haul 20 tons of rocks makes it heavy and burns more gas. Making it ultra-light for Formula 1 speed means it can't carry cargo or drive over potholes. A great architect doesn't pretend they invented a "220-mph Formula-1 dump truck"—they ask what the customer is actually hauling today, pick the right vehicle for each job (a race car for the Feed Read Path, an armored truck for the Bank Ledger Path), and explain why!
@@ -262,9 +262,9 @@ Because physics forces trade-offs! Making the engine huge to haul 20 tons of roc
 <!-- ===================================================================== -->
 <h2><span class="n">§8</span>Pitfalls &amp; Traps</h2>
 
-<div class="pitfall"><strong>⚠️ Pitfall 1 — Saying "It Depends" Without Immediately Stating What It Depends On:</strong> Never stop at <em>"It depends."</em> Always say: <em>"It depends on X: if our Read-to-Write ratio is `&gt; 20:1` and `200ms` staleness is acceptable, we choose Option A; if writes dominate or strict linearizability is required, we choose Option B."</em></div>
+<div class="pitfall"><strong>⚠️ Pitfall 1 — Saying "It Depends" Without Immediately Stating What It Depends On:</strong> Never stop at <em>"It depends."</em> Always say: <em>"It depends on X: if our Read-to-Write ratio is <code>&gt; 20:1</code> and <code>200ms</code> staleness is acceptable, we choose Option A; if writes dominate or strict linearizability is required, we choose Option B."</em></div>
 
-<div class="pitfall"><strong>⚠️ Pitfall 2 — Optimizing for the Rare Case at the Expense of the 99% Common Case:</strong> In *PulseStream*, 99.9% of users have `< 10,000` followers and only 0.1% are mega-celebrities with `50M` followers. Don't make 99.9% of users suffer slow Fan-Out-on-Read just because of celebrities—use the **Hybrid Fan-Out pattern**!</div>
+<div class="pitfall"><strong>⚠️ Pitfall 2 — Optimizing for the Rare Case at the Expense of the 99% Common Case:</strong> In <em>PulseStream</em>, 99.9% of users have <code>&lt; 10,000</code> followers and only 0.1% are mega-celebrities with <code>50M</code> followers. Don't make 99.9% of users suffer slow Fan-Out-on-Read just because of celebrities—use the <strong>Hybrid Fan-Out pattern</strong>!</div>
 
 <!-- ===================================================================== -->
 <h2><span class="n">§9</span>Recap &amp; Phase 1 Master Checklist</h2>
@@ -272,7 +272,7 @@ Because physics forces trade-offs! Making the engine huge to haul 20 tons of roc
 <ul class="recap">
   <li><strong>7 Core Trade-Off Dials:</strong> Consistency vs Latency/Availability, Read vs Write Optimization, Sync vs Async, Push vs Pull Fan-Out, Stateless vs Stateful, Exact vs Probabilistic, Normalized vs Denormalized.</li>
   <li><strong>The 3-Sentence Defense:</strong> (1) Why we chose X from capacity/NFRs, (2) What tax we accept (Law 5), and (3) How we mitigate the edge case.</li>
-  <li><strong>Phase 1 Complete!</strong> You now own the complete mathematical and architectural foundation (`Topics 001–010`) to dive inside every individual box starting with **Phase 2 (Box 1: Networking, DNS, CDN, Load Balancers &amp; API Gateways)**.</li>
+  <li><strong>Phase 1 Complete!</strong> You now own the complete mathematical and architectural foundation (<code>Topics 001–010</code>) to dive inside every individual box starting with <strong>Phase 2 (Box 1: Networking, DNS, CDN, Load Balancers &amp; API Gateways)</strong>.</li>
 </ul>
 
 <!-- ===================================================================== -->
@@ -282,8 +282,8 @@ Because physics forces trade-offs! Making the engine huge to haul 20 tons of roc
   <h3>🎯 Socratic Verification Gate — Topic 010 &amp; Phase 1 Capstone (Score &ge; 4/5 Required)</h3>
   <ol>
     <li><strong><code>[theory]</code>:</strong> Contrast <strong>B+Tree (Read-Optimized)</strong> vs <strong>LSM-Tree / Append-Only Log (Write-Optimized)</strong> storage engines using <strong>Universal Law 1</strong>. When a user writes a row vs reads a row, what happens on disk in each, and what trade-off are you making?</li>
-    <li><strong><code>[practical]</code>:</strong> Explain the <strong>Push (Fan-Out-on-Write) vs Pull (Fan-Out-on-Read)</strong> trade-off in a social feed like *PulseStream* (`50M DAU`). Why does pure Push break when a celebrity with `50 Million followers` posts a tweet, and how does the **Hybrid Fan-Out** architecture solve both sides?</li>
-    <li><strong><code>[diagram]</code>:</strong> Using the **3-Sentence Trade-Off Defense Template**, defend your choice of: (a) **Redis Cache-Aside (Box 4)** for the *PulseStream* creator profile read path, and (b) **Kafka + Transactional Outbox (Box 5)** for post-checkout order notifications.</li>
+    <li><strong><code>[practical]</code>:</strong> Explain the <strong>Push (Fan-Out-on-Write) vs Pull (Fan-Out-on-Read)</strong> trade-off in a social feed like <em>PulseStream</em> (<code>50M DAU</code>). Why does pure Push break when a celebrity with <code>50 Million followers</code> posts a tweet, and how does the <strong>Hybrid Fan-Out</strong> architecture solve both sides?</li>
+    <li><strong><code>[diagram]</code>:</strong> Using the <strong>3-Sentence Trade-Off Defense Template</strong>, defend your choice of: (a) <strong>Redis Cache-Aside (Box 4)</strong> for the <em>PulseStream</em> creator profile read path, and (b) <strong>Kafka + Transactional Outbox (Box 5)</strong> for post-checkout order notifications.</li>
     <li><strong><code>[trade-offs]</code> (Phase 1 Synthesis Boss Question):</strong> An interviewer gives you a prompt: <em>"Design a Global Flash-Sale Inventory &amp; Checkout System for 10,000 PS5 consoles where 5 Million users click 'Buy Now' in the same 10-second window."</em> In 6–8 sentences, apply your Phase 1 toolkit: clarify the CP vs AP paths, estimate Peak QPS, apply Little's Law to protect the database from 500,000 QPS, and state which trade-offs you make at Box 1, Box 3, Box 4, Box 5, and Box 6!</li>
   </ol>
 </div>

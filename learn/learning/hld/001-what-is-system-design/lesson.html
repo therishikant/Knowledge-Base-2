@@ -223,7 +223,7 @@ Why don't we just run every application on one big computer? Let's launch <stron
     <tr>
       <td><strong>Pain 3:</strong> The external SMTP email server slows down from <code>20 ms</code> to <code>5 seconds</code>.</td>
       <td>At 100 requests/sec, <code>L = 100 &times; 5s = 500</code> threads needed. All 200 Tomcat threads block on email; even <code>GET /feed</code> freezes!</td>
-      <td><strong>Law 3</strong> (Little's Law $L = \lambda \times W$ &amp; Blast Radius)</td>
+      <td><strong>Law 3</strong> (Little's Law L = &lambda; &times; W &amp; Blast Radius)</td>
       <td><strong>Box 3 (Resilience Plane):</strong> Strict Timeouts, Bulkheads, Circuit Breakers, and Rate Limiters.</td>
     </tr>
     <tr>
@@ -234,7 +234,7 @@ Why don't we just run every application on one big computer? Let's launch <stron
     </tr>
     <tr>
       <td><strong>Pain 5:</strong> A creator with 100,000 followers publishes a post.</td>
-      <td>The synchronous <code>for</code>-loop in <code>publishPost()</code> takes $100,000 \times 10\text{ ms} = 1,000\text{ seconds}$ (16 minutes!) on the HTTP thread.</td>
+      <td>The synchronous <code>for</code>-loop in <code>publishPost()</code> takes 100,000 &times; 10 ms = 1,000 seconds (16 minutes!) on the HTTP thread.</td>
       <td><strong>Law 3 &amp; Law 1</strong> (Decouple slow work via sequential logs)</td>
       <td><strong>Box 5 (Messaging &amp; Streaming):</strong> Append 1 event to a Kafka log in <code>2 ms</code>, return HTTP 202, and fan out asynchronously.</td>
     </tr>
@@ -366,13 +366,13 @@ Why memorize 500 rules when you can derive them from the <strong>5 Universal Law
     <li><strong>Step 1 — Edge Resolution &amp; Admission (Box 1):</strong> Client resolves <code>api.pulsestream.com</code> via Geo-DNS (cached in OS/ISP resolver, <code>0 ms</code> when warm), reuses a warm HTTP/2 + TLS 1.3 connection to the nearest Edge Load Balancer, and hits the API Gateway, which verifies the JWT signature in CPU and checks the user's Token Bucket rate limit in <code>~1 ms</code>.</li>
     <li><strong>Step 2 — Stateless Compute Dispatch (Box 2 &amp; Box 3):</strong> The L7 Load Balancer routes the request (using Power-of-Two-Choices least-active-requests) to a stateless Spring Boot pod. Inside the pod, a Box 3 Resilience4j Bulkhead and a strict <code>250 ms</code> timeout guard the downstream call.</li>
     <li><strong>Step 3 — Fast Memory Lookup (Box 4):</strong> For a read request (<code>GET /feed</code>), the pod checks L1 local Caffeine cache (<code>~100 ns</code>) then L2 Redis Cluster (<code>~500 &mu;s</code>). On a cache hit (99% of reads), serialized JSON bytes return to the client in <strong>under 15 ms total</strong> without touching a single disk!</li>
-    <li><strong>Step 4 — Durable Storage Commit (Box 6):</strong> On a write request (<code>POST /orders</code>) or cache miss, the pod checks the <code>idempotency_key</code> and writes to the primary database shard. The database appends the change sequentially to its on-disk <strong>Write-Ahead Log (WAL)</strong> (`fsync` in <code>~1–2 ms</code>), updates its in-RAM B+Tree buffer pool, and writes an <code>outbox_events</code> row in the same local ACID transaction.</li>
+    <li><strong>Step 4 — Durable Storage Commit (Box 6):</strong> On a write request (<code>POST /orders</code>) or cache miss, the pod checks the <code>idempotency_key</code> and writes to the primary database shard. The database appends the change sequentially to its on-disk <strong>Write-Ahead Log (WAL)</strong> (<code>fsync</code> in <code>~1–2 ms</code>), updates its in-RAM B+Tree buffer pool, and writes an <code>outbox_events</code> row in the same local ACID transaction.</li>
     <li><strong>Step 5 — Asynchronous Streaming Fan-Out (Box 5):</strong> A Change-Data-Capture (CDC) relay tails the DB WAL and appends the event to a <strong>Kafka partition log</strong>. Downstream consumers (Notifications, Search Indexing, Analytics) read the sequential log asynchronously without slowing down the user's HTTP response.</li>
     <li><strong>Step 6 — Telemetry &amp; Control Plane (Box 7):</strong> Every hop propagates a W3C <code>traceparent</code> header and increments an in-memory latency histogram bucket so the on-call dashboard tracks p50/p95/p99 latency and error budgets in real time.</li>
   </ol>
 </div>
 
-<h3>3.5 Scale Evolution of <em>PulseStream</em> (`1K` &rarr; `100K` &rarr; `1M` &rarr; `100M` &rarr; `1B` Users)</h3>
+<h3>3.5 Scale Evolution of <em>PulseStream</em> (<code>1K</code> &rarr; <code>100K</code> &rarr; <code>1M</code> &rarr; <code>100M</code> &rarr; <code>1B</code> Users)</h3>
 <p>
 Notice how <strong>Universal Law 5 (Every Optimization Shifts the Bottleneck)</strong> drives our architecture from 1 box to a global fleet:
 </p>
@@ -390,7 +390,7 @@ Notice how <strong>Universal Law 5 (Every Optimization Shifts the Bottleneck)</s
       <td><strong>Stage 1: 1,000 Users</strong></td>
       <td><code>~1 QPS</code> read, <code>0.1 QPS</code> write, <code>5 GB</code> storage, <code>1 Mbps</code> bandwidth</td>
       <td><strong>Box 2 + Box 6 on 1 VM:</strong> Single Spring Boot monolith + single PostgreSQL instance on 1 server (4 vCPU, 16 GB RAM).</td>
-      <td>Single machine failure = 100% downtime; vertical CPU/RAM ceiling as traffic grows $100\times$.</td>
+      <td>Single machine failure = 100% downtime; vertical CPU/RAM ceiling as traffic grows 100&times;.</td>
     </tr>
     <tr>
       <td><strong>Stage 2: 100,000 Users</strong></td>
@@ -551,7 +551,7 @@ Now imagine a famous soccer star tweets about your burgers, and <strong>100,000 
 <h3>7.4 Security &amp; FinOps Considerations</h3>
 <ul>
   <li><strong>Security Boundaries (Defense in Depth):</strong> Never trust raw internet traffic inside Box 2 or Box 6. Box 1 terminates public TLS, absorbs DDoS, and validates OAuth2/JWT tokens; Box 2 &amp; Box 6 run inside private VPC subnets using mutual TLS (mTLS) and least-privilege IAM roles.</li>
-  <li><strong>Cost &amp; FinOps Reality:</strong> The biggest cloud bill surprises come from <strong>over-engineering too early</strong> (running a 15-microservice Kubernetes + Kafka + multi-region mesh for 500 users) and <strong>cross-AZ network egress fees</strong> (`$0.01–$0.02/GB` each way). Start with the simplest architecture that meets your SLO, and cache aggressively in Box 1 (CDN) and Box 4 (RAM) to cut expensive Box 6 database IOPS by 80%+.</li>
+  <li><strong>Cost &amp; FinOps Reality:</strong> The biggest cloud bill surprises come from <strong>over-engineering too early</strong> (running a 15-microservice Kubernetes + Kafka + multi-region mesh for 500 users) and <strong>cross-AZ network egress fees</strong> (<code>$0.01–$0.02/GB</code> each way). Start with the simplest architecture that meets your SLO, and cache aggressively in Box 1 (CDN) and Box 4 (RAM) to cut expensive Box 6 database IOPS by 80%+.</li>
 </ul>
 
 <h3>7.5 Interview Derivation Playbook (Junior vs Senior vs Staff/Principal)</h3>
@@ -575,30 +575,30 @@ Now imagine a famous soccer star tweets about your burgers, and <strong>100,000 
 </table>
 
 <!-- ===================================================================== -->
-<h2><span class="n">§8</span>Pitfalls &amp; Traps (`⚠️ Pitfall Callouts`)</h2>
+<h2><span class="n">§8</span>Pitfalls &amp; Traps (<code>⚠️ Pitfall Callouts</code>)</h2>
 
 <div class="pitfall"><strong>⚠️ Pitfall 1 — Resume-Driven Architecture (Adding All 7 Boxes on Day 1):</strong> In interviews (and startups), adding Kafka, Cassandra, and 12 microservices when total QPS is <code>50 req/sec</code> is a major red flag. Always prove <em>why</em> a single SQL database + cache breaks using Law 1 or Law 3 before adding distributed complexity.</div>
 
-<div class="pitfall"><strong>⚠️ Pitfall 2 — Drawing "Stateless" Workers That Secretly Hold Local State:</strong> If your Java service stores an upload temp file on local `/tmp`, caches auth sessions in a `HashMap`, or runs an uncoordinated `@Scheduled` cron job on every pod, adding a Load Balancer in front of 5 pods will immediately cause missing files, lost logins, or $5\times$ duplicate cron executions (Law 2).</div>
+<div class="pitfall"><strong>⚠️ Pitfall 2 — Drawing "Stateless" Workers That Secretly Hold Local State:</strong> If your Java service stores an upload temp file on local <code>/tmp</code>, caches auth sessions in a <code>HashMap</code>, or runs an uncoordinated <code>@Scheduled</code> cron job on every pod, adding a Load Balancer in front of 5 pods will immediately cause missing files, lost logins, or 5&times; duplicate cron executions (Law 2).</div>
 
-<div class="pitfall"><strong>⚠️ Pitfall 3 — Ignoring the Tail Latency Multiplier ($p99$):</strong> If a single user request fans out to call 20 microservices in parallel, and each microservice has a $1\%$ chance ($p99$) of taking $2\text{ seconds}$, the probability that at least one call is slow is $1 - (0.99)^{20} = 18.2\%$! Nearly 1 in 5 users will experience the 2-second delay <span class="sources">(<a href="https://research.google/pubs/the-tail-at-scale/">Jeff Dean &amp; Luiz André Barroso — The Tail at Scale, Communications of the ACM</a>)</span>.</div>
+<div class="pitfall"><strong>⚠️ Pitfall 3 — Ignoring the Tail Latency Multiplier (p99):</strong> If a single user request fans out to call 20 microservices in parallel, and each microservice has a 1% chance (p99) of taking 2 seconds, the probability that at least one call is slow is 1 &minus; (0.99)<sup>20</sup> = 18.2%! Nearly 1 in 5 users will experience the 2-second delay <span class="sources">(<a href="https://research.google/pubs/the-tail-at-scale/">Jeff Dean &amp; Luiz André Barroso — The Tail at Scale, Communications of the ACM</a>)</span>.</div>
 
 <!-- ===================================================================== -->
 <h2><span class="n">§9</span>Recap, Quick Reference Cheat-Sheet &amp; Glossary</h2>
 
 <ul class="recap">
   <li><strong>The 7-Box Master Map</strong> organizes all 140 topics along a single request lifecycle: Box 1 (Edge/Networking) &rarr; Box 2 (Stateless Compute) &rarr; Box 3 (Resilience) / Box 4 (Fast Memory Cache) / Box 5 (Messaging &amp; Logs) &rarr; Box 6 (Storage &amp; Consensus) &rarr; Box 7 (Production &amp; Multi-Region Control Plane).</li>
-  <li><strong>Zero Black Boxes:</strong> Every distributed box is built from plain data structures (`HashMap`, `DoublyLinkedList`, `Semaphore`, append-only `.log` files, `B+Tree` pages, `SkipList` MemTables, `TreeMap` hash rings).</li>
-  <li><strong>The 5 Universal Laws</strong> let you derive any architecture decision from first principles: Law 1 (Hardware Latency &amp; Sequential I/O), Law 2 (Follow the State), Law 3 (Little's Law $L = \lambda \times W$), Law 4 (No Free Network Coordination), and Law 5 (Every Optimization Shifts the Bottleneck).</li>
+  <li><strong>Zero Black Boxes:</strong> Every distributed box is built from plain data structures (<code>HashMap</code>, <code>DoublyLinkedList</code>, <code>Semaphore</code>, append-only <code>.log</code> files, <code>B+Tree</code> pages, <code>SkipList</code> MemTables, <code>TreeMap</code> hash rings).</li>
+  <li><strong>The 5 Universal Laws</strong> let you derive any architecture decision from first principles: Law 1 (Hardware Latency &amp; Sequential I/O), Law 2 (Follow the State), Law 3 (Little's Law L = &lambda; &times; W), Law 4 (No Free Network Coordination), and Law 5 (Every Optimization Shifts the Bottleneck).</li>
 </ul>
 
 <h3>Quick Reference Cheat-Sheet — The 5 Laws at a Glance</h3>
 <table>
   <thead><tr><th>Universal Law</th><th>1-Line Formula / Rule</th><th>Classic Interview Problem It Solves</th></tr></thead>
   <tbody>
-    <tr><td><strong>Law 1: Hardware Physics</strong></td><td>RAM (<code>100ns</code>) $\ll$ SSD (<code>100&mu;s</code>) $\ll$ Cross-Region (<code>100ms</code>); Sequential Append $\gg$ Random Seek</td><td>Why Redis, CDNs, DB WALs, Kafka logs, and LSM-Trees exist.</td></tr>
+    <tr><td><strong>Law 1: Hardware Physics</strong></td><td>RAM (<code>100ns</code>) &ll; SSD (<code>100&mu;s</code>) &ll; Cross-Region (<code>100ms</code>); Sequential Append &gg; Random Seek</td><td>Why Redis, CDNs, DB WALs, Kafka logs, and LSM-Trees exist.</td></tr>
     <tr><td><strong>Law 2: Follow the State</strong></td><td>Local server state breaks horizontal load balancing and crashes</td><td>Why stateless JWTs, Redis session stores, S3, and Consistent Hashing exist.</td></tr>
-    <tr><td><strong>Law 3: Little's Law</strong></td><td>$\text{Concurrency } L = \text{QPS } \lambda \times \text{Latency } W$</td><td>Why a slow downstream API exhausts all Tomcat threads and requires Timeouts, Bulkheads &amp; Circuit Breakers.</td></tr>
+    <tr><td><strong>Law 3: Little's Law</strong></td><td>Concurrency L = QPS &lambda; &times; Latency W</td><td>Why a slow downstream API exhausts all Tomcat threads and requires Timeouts, Bulkheads &amp; Circuit Breakers.</td></tr>
     <tr><td><strong>Law 4: Network Coordination</strong></td><td>Data in &gt;1 place cannot have 0-ms sync consistency + 100% availability</td><td>Why Replication Lag, CAP/PACELC, Idempotency Keys, Outbox, Sagas, and Raft/Quorums exist.</td></tr>
     <tr><td><strong>Law 5: Bottleneck Shift</strong></td><td>Every fix introduces a new edge case to defend</td><td>Cache &rarr; Stampede; Sharding &rarr; Hot Keys; Retries &rarr; Retry Storms.</td></tr>
   </tbody>
@@ -620,8 +620,8 @@ Now imagine a famous soccer star tweets about your burgers, and <strong>100,000 
   <p>Answer these 4 questions in chat to prove your first-principles mastery of Topic 001:</p>
   <ol>
     <li><strong><code>[theory]</code> (Feynman Check):</strong> Using <strong>Universal Law 1 (Hardware Physics)</strong>, explain in plain English why both PostgreSQL's Write-Ahead Log (WAL) and Apache Kafka can record tens of thousands of writes per second to disk, whereas updating random rows across a massive table on disk is slow.</li>
-    <li><strong><code>[practical]</code> (Little's Law Calculation):</strong> Your Spring Boot `OrderService` runs on 1 pod with <strong>200 Tomcat worker threads</strong> and receives <strong>400 requests/second</strong> ($\lambda = 400$). Normally, each request takes $W = 25\text{ ms}$ ($0.025\text{ s}$). Suddenly, a downstream fraud-check API slows down so each request now takes $W = 1.5\text{ seconds}$. Using Little's Law ($L = \lambda \times W$), calculate $L$ before and after the slowdown, and state what happens to your Tomcat thread pool and which <strong>Box (1–7)</strong> you use to prevent this.</li>
-    <li><strong><code>[diagram]</code> (Packet Flow &amp; State):</strong> Trace what happens step-by-step when you scale a naive Spring Boot app from 1 server to 3 servers behind a Round-Robin Load Balancer (Box 1), if the app stores logged-in user sessions inside a local `ConcurrentHashMap` in JVM RAM. Which Universal Law is violated, and what are the two architectural ways to fix it?</li>
+    <li><strong><code>[practical]</code> (Little's Law Calculation):</strong> Your Spring Boot <code>OrderService</code> runs on 1 pod with <strong>200 Tomcat worker threads</strong> and receives <strong>400 requests/second</strong> (&lambda; = 400). Normally, each request takes W = 25 ms (0.025 s). Suddenly, a downstream fraud-check API slows down so each request now takes W = 1.5 seconds. Using Little's Law (L = &lambda; &times; W), calculate L before and after the slowdown, and state what happens to your Tomcat thread pool and which <strong>Box (1–7)</strong> you use to prevent this.</li>
+    <li><strong><code>[diagram]</code> (Packet Flow &amp; State):</strong> Trace what happens step-by-step when you scale a naive Spring Boot app from 1 server to 3 servers behind a Round-Robin Load Balancer (Box 1), if the app stores logged-in user sessions inside a local <code>ConcurrentHashMap</code> in JVM RAM. Which Universal Law is violated, and what are the two architectural ways to fix it?</li>
     <li><strong><code>[trade-offs]</code> (Law 5 — Bottleneck Shift):</strong> A startup CTO says: <em>"Our database reads are slow, so let's put a Redis cache in front of the DB and add automatic 3x retries in our HTTP client—there are no downsides!"</em> Using <strong>Universal Law 5</strong>, name one concrete production failure introduced by the Redis cache and one concrete production failure introduced by naive retries, plus how to mitigate each.</li>
   </ol>
 </div>

@@ -98,7 +98,7 @@ Suppose a candidate hears <em>"Design a Chat System"</em> and spends 30 minutes 
 </p>
 <ul>
   <li>In <strong>WhatsApp (1-on-1 / small group &le; 1,000)</strong>, every message is delivered reliably to every member's device via per-user queues.</li>
-  <li>In <strong>Twitch Live Chat (500,000 viewers in 1 room)</strong>, fanning out 20,000 messages/sec to 500,000 sockets = $10,000,000,000$ (10 billion!) deliveries per second—which would melt the planet unless you sample/batch messages at Edge Pub/Sub trees and drop messages for lagging clients!</li>
+  <li>In <strong>Twitch Live Chat (500,000 viewers in 1 room)</strong>, fanning out 20,000 messages/sec to 500,000 sockets = 10,000,000,000 (10 billion!) deliveries per second—which would melt the planet unless you sample/batch messages at Edge Pub/Sub trees and drop messages for lagging clients!</li>
   <li><strong>One 15-second question in Minute 1</strong> (<em>"Are we designing 1-on-1 / small private groups up to ~500 users, or massive public broadcast rooms with 100K+ concurrent viewers?"</em>) saves the entire interview!</li>
 </ul>
 
@@ -249,7 +249,7 @@ Every classic System Design prompt hides <strong>one or two killer edge cases</s
     <tr>
       <td><em>"Design Ticketmaster / Flash Sale"</em></td>
       <td><em>"Do users pick a specific seat on a stadium map, or just a general-admission quantity? And how long is a seat held during payment?"</em></td>
-      <td>Specific seat = exact row/key lock (`seat_id`) with 5-minute TTL release; General admission = atomic counter decrement in Redis/SQL.</td>
+      <td>Specific seat = exact row/key lock (<code>seat_id</code>) with 5-minute TTL release; General admission = atomic counter decrement in Redis/SQL.</td>
     </tr>
     <tr>
       <td><em>"Design Dropbox / Google Drive"</em></td>
@@ -259,7 +259,7 @@ Every classic System Design prompt hides <strong>one or two killer edge cases</s
     <tr>
       <td><em>"Design a Web Crawler"</em></td>
       <td><em>"Are we crawling HTML text only or executing headless JavaScript SPAs? And how strictly must we enforce per-domain politeness?"</em></td>
-      <td>Forces separate Politeness Queues per target hostname (`crawl-delay`) so you don't accidentally DDoS small websites.</td>
+      <td>Forces separate Politeness Queues per target hostname (<code>crawl-delay</code>) so you don't accidentally DDoS small websites.</td>
     </tr>
   </tbody>
 </table>
@@ -331,7 +331,7 @@ At companies like Google, Amazon, Stripe, and Uber, no team is allowed to write 
 <dl class="glossary">
   <dt>Non-Goals (Out of Scope)</dt><dd>Features or edge cases explicitly excluded from the current design iteration to keep the architecture focused on core value and risks.</dd>
   <dt>Hot-Key Skew (Celebrity Problem)</dt><dd>A traffic distribution where a tiny fraction of keys (e.g., 1 celebrity account or 1 flash-sale item) receives 10,000&times; more reads or writes than the average key.</dd>
-  <dt>Peak-to-Average Ratio</dt><dd>The multiplier between average QPS across a 24-hour day and the highest 1-second burst QPS (typically $3\times$ to $10\times$, or $50\times$ for flash sales/live events).</dd>
+  <dt>Peak-to-Average Ratio</dt><dd>The multiplier between average QPS across a 24-hour day and the highest 1-second burst QPS (typically 3&times; to 10&times;, or 50&times; for flash sales/live events).</dd>
 </dl>
 
 <!-- ===================================================================== -->

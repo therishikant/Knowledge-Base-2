@@ -90,12 +90,12 @@
 Watch what happens when an engineer designs a system without estimating capacity first:
 </p>
 <ul>
-  <li><strong>Failure Case A (Under-Sizing by $100\times$):</strong> For <strong>PulseStream</strong> (`50M DAU`, each uploading `1 photo/day` of `2 MB`), the engineer decides to store images inside PostgreSQL `BYTEA` columns on a single 4 TB SSD. How long until the database disk hits 100% full and crashes?
-    <br/>$\text{Daily Image Storage} = 50,000,000 \times 2\text{ MB} = 100\text{ TB per day!}$
+  <li><strong>Failure Case A (Under-Sizing by 100&times;):</strong> For <strong>PulseStream</strong> (<code>50M DAU</code>, each uploading <code>1 photo/day</code> of <code>2 MB</code>), the engineer decides to store images inside PostgreSQL <code>BYTEA</code> columns on a single 4 TB SSD. How long until the database disk hits 100% full and crashes?
+    <br/>Daily Image Storage = 50,000,000 &times; 2 MB = <strong>100 TB per day!</strong>
     <br/>Their 4 TB database explodes in <strong>57 minutes</strong> on Day 1! Doing 10 seconds of capacity math beforehand immediately proves: <em>"100 TB/day cannot live in PostgreSQL; media MUST go to S3 Object Storage + CDN!"</em></li>
-  <li><strong>Failure Case B (Over-Engineering by $100\times$):</strong> For a B2B SaaS invoicing portal with `10,000 DAU` generating `20,000 invoices/day`, the engineer proposes a 16-shard Cassandra cluster.
-    <br/>$\text{Write QPS} = \frac{20,000}{100,000\text{ sec/day}} = 0.2\text{ writes/second!}$
-    <br/>$\text{5-Year Storage} = 20,000 \times 365 \times 5 \times 2\text{ KB} \approx 73\text{ GB total!}$
+  <li><strong>Failure Case B (Over-Engineering by 100&times;):</strong> For a B2B SaaS invoicing portal with <code>10,000 DAU</code> generating <code>20,000 invoices/day</code>, the engineer proposes a 16-shard Cassandra cluster.
+    <br/>Write QPS = 20,000 / 100,000 sec/day = <strong>0.2 writes/second!</strong>
+    <br/>5-Year Storage = 20,000 &times; 365 &times; 5 &times; 2 KB &approx; <strong>73 GB total!</strong>
     <br/>73 GB and 0.2 QPS fits on a single tiny PostgreSQL instance with 99.9% idle CPU!</li>
 </ul>
 
@@ -104,7 +104,7 @@ Watch what happens when an engineer designs a system without estimating capacity
 
 <h3>3.1 Formal 5-Step Equations</h3>
 <p>
-In every system design problem, execute these <strong>5 steps in order</strong> (using $1\text{ day} = 86,400\text{ seconds} \approx 10^5\text{ seconds}$):
+In every system design problem, execute these <strong>5 steps in order</strong> (using 1 day = 86,400 seconds &approx; 10<sup>5</sup> seconds):
 </p>
 
 <pre><span class="c">// ============================================================================</span>
@@ -166,13 +166,13 @@ To convert QPS and GB into a server count, keep these conservative single-node p
     </tr>
     <tr>
       <td><strong>Box 4: Single Redis Instance (1 Core Event Loop)</strong></td>
-      <td><code>~50,000 – 100,000 QPS</code> (`O(1)` GET/SET); <code>~50 – 64 GB</code> max RAM per instance (for fast `fork()` snapshots)</td>
+      <td><code>~50,000 – 100,000 QPS</code> (<code>O(1)</code> GET/SET); <code>~50 – 64 GB</code> max RAM per instance (for fast <code>fork()</code> snapshots)</td>
       <td>When hot working set &gt; 50 GB RAM or Cache QPS &gt; 80K (or 1 hot key &gt; 100K QPS &rarr; add L1 local cache!).</td>
     </tr>
     <tr>
       <td><strong>Box 5: Single Kafka Broker Node</strong></td>
-      <td><code>~50,000 – 200,000 msgs/sec</code> (`100–300 MB/s` sequential disk throughput)</td>
-      <td>When streaming throughput exceeds `100 MB/s` per broker or storage exceeds `4–8 TB`/broker.</td>
+      <td><code>~50,000 – 200,000 msgs/sec</code> (<code>100–300 MB/s</code> sequential disk throughput)</td>
+      <td>When streaming throughput exceeds <code>100 MB/s</code> per broker or storage exceeds <code>4–8 TB</code>/broker.</td>
     </tr>
     <tr>
       <td><strong>Box 6: Single Relational DB Node (PostgreSQL / MySQL)</strong></td>
@@ -188,33 +188,33 @@ To convert QPS and GB into a server count, keep these conservative single-node p
   <ol>
     <li><strong>Step 1 (QPS):</strong>
       <ul>
-        <li>$\text{Avg Write QPS} = \frac{50\text{M} \times 2}{100,000\text{ s}} = \mathbf{1,000\text{ writes/sec}}$ &rarr; $\text{Peak Write QPS (3x)} = \mathbf{3,000\text{ writes/sec}}$.</li>
-        <li>$\text{Avg Read QPS} = \frac{50\text{M} \times 40}{100,000\text{ s}} = \mathbf{20,000\text{ reads/sec}}$ &rarr; $\text{Peak Read QPS (3x)} = \mathbf{60,000\text{ reads/sec}}$.</li>
+        <li>Avg Write QPS = (50M &times; 2) / 100,000 s = <strong>1,000 writes/sec</strong> &rarr; Peak Write QPS (3&times;) = <strong>3,000 writes/sec</strong>.</li>
+        <li>Avg Read QPS = (50M &times; 40) / 100,000 s = <strong>20,000 reads/sec</strong> &rarr; Peak Read QPS (3&times;) = <strong>60,000 reads/sec</strong>.</li>
       </ul>
     </li>
     <li><strong>Step 2 (Storage — Post Metadata vs Media Blobs):</strong>
       <ul>
-        <li><strong>Metadata Row Size:</strong> `post_id (8B) + author_id (8B) + text (500B) + media_url (100B) + indexes (~384B)` $\approx \mathbf{1\text{ KB/post}}$.</li>
-        <li><strong>Daily Metadata Storage:</strong> $100\text{M posts/day} \times 1\text{ KB} = \mathbf{100\text{ GB/day}} \implies \mathbf{36.5\text{ TB/year}} \implies \mathbf{182.5\text{ TB over 5 years}}$.</li>
-        <li><strong>Daily Media Blob Storage (S3):</strong> $100\text{M} \times 20\% = 20\text{M images/day} \times 500\text{ KB} = \mathbf{10\text{ TB/day}} \implies \mathbf{18.25\text{ PB over 5 years}}$.</li>
+        <li><strong>Metadata Row Size:</strong> <code>post_id (8B) + author_id (8B) + text (500B) + media_url (100B) + indexes (~384B)</code> &approx; <strong>1 KB/post</strong>.</li>
+        <li><strong>Daily Metadata Storage:</strong> 100M posts/day &times; 1 KB = <strong>100 GB/day</strong> &rArr; <strong>36.5 TB/year</strong> &rArr; <strong>182.5 TB over 5 years</strong>.</li>
+        <li><strong>Daily Media Blob Storage (S3):</strong> 100M &times; 20% = 20M images/day &times; 500 KB = <strong>10 TB/day</strong> &rArr; <strong>18.25 PB over 5 years</strong>.</li>
       </ul>
     </li>
     <li><strong>Step 3 (Cache RAM — Box 4):</strong>
       <ul>
-        <li>Caching the hot 20% of the last 7 days of post metadata: $0.20 \times (7 \times 100\text{ GB}) = \mathbf{140\text{ GB of Redis RAM}}$ (easily fits in a <strong>4-primary + 4-replica Redis Cluster</strong> with 64 GB RAM per node!).</li>
+        <li>Caching the hot 20% of the last 7 days of post metadata: 0.20 &times; (7 &times; 100 GB) = <strong>140 GB of Redis RAM</strong> (easily fits in a <strong>4-primary + 4-replica Redis Cluster</strong> with 64 GB RAM per node!).</li>
       </ul>
     </li>
     <li><strong>Step 4 (Bandwidth — Box 1):</strong>
       <ul>
-        <li><strong>Metadata Egress:</strong> $60,000\text{ peak reads/s} \times (20\text{ posts/feed} \times 1\text{ KB}) = 1.2\text{ GB/s} = \mathbf{9.6\text{ Gbps}}$.</li>
-        <li><strong>Image Egress (Offloaded to CDN):</strong> $60,000\text{ reads/s} \times 2\text{ images viewed} \times 500\text{ KB} = 60\text{ GB/s} = \mathbf{480\text{ Gbps}}$ (Proves why a CDN is mandatory—480 Gbps would melt origin NICs!).</li>
+        <li><strong>Metadata Egress:</strong> 60,000 peak reads/s &times; (20 posts/feed &times; 1 KB) = 1.2 GB/s = <strong>9.6 Gbps</strong>.</li>
+        <li><strong>Image Egress (Offloaded to CDN):</strong> 60,000 reads/s &times; 2 images viewed &times; 500 KB = 60 GB/s = <strong>480 Gbps</strong> (Proves why a CDN is mandatory—480 Gbps would melt origin NICs!).</li>
       </ul>
     </li>
     <li><strong>Step 5 (Architectural Decisions Unlocked by Our Numbers):</strong>
       <ul>
-        <li><code>Peak Write QPS = 3,000/s</code> fits on 1 primary DB for CPU, <strong>BUT</strong> <code>5-Year Metadata = 182.5 TB</code> exceeds the `~4 TB/shard` operational limit &rarr; <strong>We MUST shard PostgreSQL into 64 shards (~3 TB/shard)</strong>!</li>
-        <li><code>Peak Read QPS = 60,000/s</code> would overwhelm a single DB (`~15K reads/s`) &rarr; <strong>Redis Cluster (140 GB RAM) absorbs 95% of reads</strong>, leaving only `3,000 cache-miss reads/s` across the 64 DB shards (`~47 reads/s` per shard!).</li>
-        <li><code>Stateless App Pods</code> = $\frac{60,000\text{ Peak QPS}}{3,000\text{ QPS/pod}} = \mathbf{20\text{ Spring Boot pods}}$ across 3 Availability Zones.</li>
+        <li><code>Peak Write QPS = 3,000/s</code> fits on 1 primary DB for CPU, <strong>BUT</strong> <code>5-Year Metadata = 182.5 TB</code> exceeds the <code>~4 TB/shard</code> operational limit &rarr; <strong>We MUST shard PostgreSQL into 64 shards (~3 TB/shard)</strong>!</li>
+        <li><code>Peak Read QPS = 60,000/s</code> would overwhelm a single DB (<code>~15K reads/s</code>) &rarr; <strong>Redis Cluster (140 GB RAM) absorbs 95% of reads</strong>, leaving only <code>3,000 cache-miss reads/s</code> across the 64 DB shards (<code>~47 reads/s</code> per shard!).</li>
+        <li><code>Stateless App Pods</code> = 60,000 Peak QPS / 3,000 QPS/pod = <strong>20 Spring Boot pods</strong> across 3 Availability Zones.</li>
       </ul>
     </li>
   </ol>
@@ -235,7 +235,7 @@ To convert QPS and GB into a server count, keep these conservative single-node p
   <tbody>
     <tr>
       <td><strong>Design for 2–3&times; Current Peak + Horizontal Shard Hooks</strong></td>
-      <td>Optimal cost-to-safety balance; avoids premature 100-node complexity while ensuring no rewrite at $3\times$ growth.</td>
+      <td>Optimal cost-to-safety balance; avoids premature 100-node complexity while ensuring no rewrite at 3&times; growth.</td>
       <td>Requires proactive capacity review every 6–12 months.</td>
       <td><strong>Default Staff-level recommendation</strong> in production and interviews.</td>
     </tr>
@@ -283,15 +283,15 @@ Every number tells you exactly how many pizza boxes and how many serving lines t
 <div class="callout">
   <strong>Incident: Why a "1 TB" Database Filled a 4 TB Disk in Production</strong>
   <ul>
-    <li><strong>Symptoms:</strong> Disk utilization alert fired at `92% full` on a 4 TB NVMe volume even though raw row data was calculated at only `1.1 TB`.</li>
-    <li><strong>Root Cause:</strong> The capacity estimate multiplied `rows &times; raw column bytes`, forgetting:
+    <li><strong>Symptoms:</strong> Disk utilization alert fired at <code>92% full</code> on a 4 TB NVMe volume even though raw row data was calculated at only <code>1.1 TB</code>.</li>
+    <li><strong>Root Cause:</strong> The capacity estimate multiplied <code>rows &times; raw column bytes</code>, forgetting:
       <ol>
-        <li><strong>Secondary B+Tree Indexes</strong> (4 indexes added $+80\%$ storage overhead),</li>
-        <li><strong>MVCC Dead Tuple / Compaction Headroom</strong> (PostgreSQL VACUUM / Cassandra LSM compaction requires $30\%–50\%$ free disk space to merge files without failing!), and</li>
+        <li><strong>Secondary B+Tree Indexes</strong> (4 indexes added +80% storage overhead),</li>
+        <li><strong>MVCC Dead Tuple / Compaction Headroom</strong> (PostgreSQL VACUUM / Cassandra LSM compaction requires 30%–50% free disk space to merge files without failing!), and</li>
         <li><strong>Write-Ahead Log (WAL) retention</strong> during long backups.</li>
       </ol>
     </li>
-    <li><strong>Rule of Thumb:</strong> Always multiply raw row size by <strong>$1.5\times–2\times$ for indexes/overhead</strong>, and never run storage disks above <strong>$70\%$ capacity</strong>.</li>
+    <li><strong>Rule of Thumb:</strong> Always multiply raw row size by <strong>1.5&times;–2&times; for indexes/overhead</strong>, and never run storage disks above <strong>70% capacity</strong>.</li>
   </ul>
 </div>
 
@@ -300,23 +300,23 @@ Every number tells you exactly how many pizza boxes and how many serving lines t
   <strong>The Golden Rule of Interview Math:</strong> Never write a number on the board and walk away from it! Immediately finish every calculation with the sentence: <strong>"...and therefore, on the 7-Box Map, this number forces us to do X."</strong>
   <ul>
     <li><em>Bad:</em> "Storage is 180 TB over 5 years. Okay, next let's draw the API."</li>
-    <li><em>Staff-Level:</em> "Storage is 180 TB over 5 years. Since a single PostgreSQL instance becomes operationally painful around 4 TB, <strong>this 180 TB number proves a single database won't work—we need ~64 shards partitioned by `user_id`</strong>."</li>
+    <li><em>Staff-Level:</em> "Storage is 180 TB over 5 years. Since a single PostgreSQL instance becomes operationally painful around 4 TB, <strong>this 180 TB number proves a single database won't work—we need ~64 shards partitioned by <code>user_id</code></strong>."</li>
   </ul>
 </div>
 
 <!-- ===================================================================== -->
 <h2><span class="n">§8</span>Pitfalls &amp; Traps</h2>
 
-<div class="pitfall"><strong>⚠️ Pitfall 1 — Sizing for Average QPS Instead of Peak QPS:</strong> If average traffic over 24 hours is `10,000 QPS`, traffic at 4 A.M. is `1,000 QPS` and traffic at 8 P.M. is `30,000+ QPS`. Sizing pods or DB connections for Average QPS guarantees your system crashes every single evening at 8 P.M.! Always size compute, bandwidth, and rate limiters for <strong>Peak QPS</strong>.</div>
+<div class="pitfall"><strong>⚠️ Pitfall 1 — Sizing for Average QPS Instead of Peak QPS:</strong> If average traffic over 24 hours is <code>10,000 QPS</code>, traffic at 4 A.M. is <code>1,000 QPS</code> and traffic at 8 P.M. is <code>30,000+ QPS</code>. Sizing pods or DB connections for Average QPS guarantees your system crashes every single evening at 8 P.M.! Always size compute, bandwidth, and rate limiters for <strong>Peak QPS</strong>.</div>
 
-<div class="pitfall"><strong>⚠️ Pitfall 2 — Mixing Up Bytes (`B`) and Bits (`b`) in Bandwidth Math:</strong> Network cards are rated in <strong>Gigabits per second (`Gbps`)</strong>, while payloads are measured in <strong>Bytes (`KB` / `MB`)</strong>. Remember: $\mathbf{1\text{ Byte} = 8\text{ bits}}$. Moving `1.25 GB/sec` of data saturates a `10 Gbps` network link!</div>
+<div class="pitfall"><strong>⚠️ Pitfall 2 — Mixing Up Bytes (<code>B</code>) and Bits (<code>b</code>) in Bandwidth Math:</strong> Network cards are rated in <strong>Gigabits per second (<code>Gbps</code>)</strong>, while payloads are measured in <strong>Bytes (<code>KB</code> / <code>MB</code>)</strong>. Remember: <strong>1 Byte = 8 bits</strong>. Moving <code>1.25 GB/sec</code> of data saturates a <code>10 Gbps</code> network link!</div>
 
 <!-- ===================================================================== -->
 <h2><span class="n">§9</span>Recap &amp; Glossary</h2>
 
 <ul class="recap">
   <li><strong>The 5-Step Capacity Loop:</strong> (1) Avg &amp; Peak QPS &rarr; (2) 5-Year Metadata &amp; Blob Storage &rarr; (3) 20% Hot Cache RAM &rarr; (4) Ingress/Egress Bandwidth &rarr; (5) Node/Shard Counts.</li>
-  <li><strong>Single-Node Anchors:</strong> 1 Spring Boot pod $\approx 3\text{K QPS}$; 1 Redis node $\approx 80\text{K QPS} / 50\text{ GB RAM}$; 1 SQL Primary $\approx 5\text{K–10K writes/s} / 4\text{ TB disk}$; 1 Kafka broker $\approx 100\text{K msgs/s}$.</li>
+  <li><strong>Single-Node Anchors:</strong> 1 Spring Boot pod &approx; 3K QPS; 1 Redis node &approx; 80K QPS / 50 GB RAM; 1 SQL Primary &approx; 5K–10K writes/s / 4 TB disk; 1 Kafka broker &approx; 100K msgs/s.</li>
   <li><strong>Always Tie Math to Boxes:</strong> Every number must justify a specific architectural choice (CDN, Redis size, Shard count, or Pod count).</li>
 </ul>
 
@@ -332,10 +332,10 @@ Every number tells you exactly how many pizza boxes and how many serving lines t
 <div class="gate">
   <h3>🎯 Socratic Verification Gate — Topic 005 (Score &ge; 4/5 Required)</h3>
   <ol>
-    <li><strong><code>[theory]</code>:</strong> Why do we always separate <strong>Structured Metadata Storage</strong> (e.g., `1 KB` post JSON/SQL row) from <strong>Unstructured Media Blob Storage</strong> (e.g., `2 MB` photo / `50 MB` video) during capacity estimation, and which two different storage systems in Box 6 do they map to?</li>
-    <li><strong><code>[practical]</code>:</strong> Run the 5-Step Capacity Estimation for a **URL Shortener (TinyURL)** with `100M new URLs created per month`, a `100:1 Read-to-Write ratio`, `500 Bytes` per database record, a `3x Peak-to-Average multiplier`, and a `5-year retention policy`. Calculate: (a) Avg &amp; Peak Write QPS, (b) Avg &amp; Peak Read QPS, (c) 5-Year Storage, and (d) Cache RAM needed to hold 20% of daily active URLs.</li>
+    <li><strong><code>[theory]</code>:</strong> Why do we always separate <strong>Structured Metadata Storage</strong> (e.g., <code>1 KB</code> post JSON/SQL row) from <strong>Unstructured Media Blob Storage</strong> (e.g., <code>2 MB</code> photo / <code>50 MB</code> video) during capacity estimation, and which two different storage systems in Box 6 do they map to?</li>
+    <li><strong><code>[practical]</code>:</strong> Run the 5-Step Capacity Estimation for a <strong>URL Shortener (TinyURL)</strong> with <code>100M new URLs created per month</code>, a <code>100:1 Read-to-Write ratio</code>, <code>500 Bytes</code> per database record, a <code>3x Peak-to-Average multiplier</code>, and a <code>5-year retention policy</code>. Calculate: (a) Avg &amp; Peak Write QPS, (b) Avg &amp; Peak Read QPS, (c) 5-Year Storage, and (d) Cache RAM needed to hold 20% of daily active URLs.</li>
     <li><strong><code>[diagram]</code>:</strong> Based on your URL Shortener numbers from Question 2, state whether you need to shard the SQL database or if 1 Primary SQL DB + Redis Cache + Read Replicas is enough, and justify your answer using the Single-Node Baseline limits!</li>
-    <li><strong><code>[trade-offs]</code>:</strong> Why is it dangerous to operate a database disk at `95% capacity` or a stateless Spring Boot CPU pool at `92% utilization` during normal peak traffic?</li>
+    <li><strong><code>[trade-offs]</code>:</strong> Why is it dangerous to operate a database disk at <code>95% capacity</code> or a stateless Spring Boot CPU pool at <code>92% utilization</code> during normal peak traffic?</li>
   </ol>
 </div>
 

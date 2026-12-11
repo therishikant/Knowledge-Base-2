@@ -61,7 +61,7 @@
 <p class="crumb"><a href="../overview.html">High-Level System Design (HLD)</a> › Phase 1: Foundations › Topic 8 of 140 · <span style="color:#7a1f1f;font-weight:700">DEEP</span></p>
 
 <div class="tldr">
-  <strong>0. TL;DR in Simple English —</strong> <strong>Availability</strong> asks: <em>"When a user knocks on the door right now, does the system answer?"</em> (`99.99%` = max `52.6 minutes` downtime/year). <strong>Durability</strong> asks: <em>"Once we saved the user's photo or bank transfer, will it survive disks catching fire?"</em> (`99.999999999%` = 11 Nines in S3 via replication/erasure coding across Availability Zones). And Google SRE's <strong>SLI &rarr; SLO &rarr; SLA + Error Budget</strong> framework turns "uptime" from a vague wish into strict mathematical engineering rules.
+  <strong>0. TL;DR in Simple English —</strong> <strong>Availability</strong> asks: <em>"When a user knocks on the door right now, does the system answer?"</em> (<code>99.99%</code> = max <code>52.6 minutes</code> downtime/year). <strong>Durability</strong> asks: <em>"Once we saved the user's photo or bank transfer, will it survive disks catching fire?"</em> (<code>99.999999999%</code> = 11 Nines in S3 via replication/erasure coding across Availability Zones). And Google SRE's <strong>SLI &rarr; SLO &rarr; SLA + Error Budget</strong> framework turns "uptime" from a vague wish into strict mathematical engineering rules.
 </div>
 
 <!-- ===================================================================== -->
@@ -87,13 +87,13 @@
 <h2><span class="n">§2</span>Why it exists — Why "Our System is 100% Available!" Is Mathematically Impossible</h2>
 
 <p>
-Why can no real system ever promise `100%` availability, and what happens when you chain 10 microservices synchronously without redundancy?
+Why can no real system ever promise <code>100%</code> availability, and what happens when you chain 10 microservices synchronously without redundancy?
 </p>
 <ul>
   <li>Hardware fails constantly at scale: In a 10,000-server fleet, disks die daily, top-of-rack switches reboot, fiber optic cables get severed by backhoes, and human engineers deploy bad configs.</li>
-  <li><strong>The Series Chain Trap:</strong> If a synchronous checkout request must call <strong>5 services in series</strong> (Gateway &rarr; Fraud &rarr; Inventory &rarr; Payment &rarr; Shipping), and each service has `99.9%` ("Three Nines") availability, your checkout endpoint's availability is:
-  $$A_{\text{series}} = 0.999 \times 0.999 \times 0.999 \times 0.999 \times 0.999 = (0.999)^5 = \mathbf{99.5\%}$$
-  You promised customers Three Nines (`8.76 hours/year` max downtime), and your synchronous chain mathematically guarantees <strong>43.8 hours/year of downtime</strong>!</li>
+  <li><strong>The Series Chain Trap:</strong> If a synchronous checkout request must call <strong>5 services in series</strong> (Gateway &rarr; Fraud &rarr; Inventory &rarr; Payment &rarr; Shipping), and each service has <code>99.9%</code> ("Three Nines") availability, your checkout endpoint's availability is:
+  A<sub>series</sub> = 0.999 &times; 0.999 &times; 0.999 &times; 0.999 &times; 0.999 = (0.999)<sup>5</sup> = <strong>99.5%</strong>
+  You promised customers Three Nines (<code>8.76 hours/year</code> max downtime), and your synchronous chain mathematically guarantees <strong>43.8 hours/year of downtime</strong>!</li>
 </ul>
 
 <!-- ===================================================================== -->
@@ -116,14 +116,14 @@ Why can no real system ever promise `100%` availability, and what happens when y
       <td><code>3.65 days</code></td>
       <td><code>7.3 hours</code></td>
       <td><code>14.4 min</code></td>
-      <td>Single server with automated process restart (`systemd` / K8s pod restart).</td>
+      <td>Single server with automated process restart (<code>systemd</code> / K8s pod restart).</td>
     </tr>
     <tr>
       <td><strong>99.9% ("Three Nines")</strong></td>
       <td><code>8.77 hours</code></td>
       <td><code>43.8 min</code></td>
       <td><code>1.44 min</code></td>
-      <td>Multi-AZ stateless pods + Primary-Standby DB with automated failover (`~60s` RTO).</td>
+      <td>Multi-AZ stateless pods + Primary-Standby DB with automated failover (<code>~60s</code> RTO).</td>
     </tr>
     <tr>
       <td><strong>99.95% ("Three-and-a-Half Nines")</strong></td>
@@ -176,17 +176,17 @@ A_parallel = 1 - ( (1 - A_1) * (1 - A_2) * ... )   <span class="c">// Independen
     <tr>
       <td><strong>Availability</strong></td>
       <td><em>"Is the service responding to requests right now?"</em></td>
-      <td>`GET /v1/feed` returns HTTP 200 within `200 ms` `99.99%` of the time.</td>
+      <td><code>GET /v1/feed</code> returns HTTP 200 within <code>200 ms</code> <code>99.99%</code> of the time.</td>
     </tr>
     <tr>
       <td><strong>Reliability</strong></td>
       <td><em>"Does the system produce the <strong>correct, defect-free result</strong> over a continuous mission window?"</em></td>
-      <td>A server that returns HTTP 200 in `5 ms` with somebody else's private bank balance is `100% available` but <strong>0% reliable</strong>!</td>
+      <td>A server that returns HTTP 200 in <code>5 ms</code> with somebody else's private bank balance is <code>100% available</code> but <strong>0% reliable</strong>!</td>
     </tr>
     <tr>
       <td><strong>Durability</strong></td>
       <td><em>"Once committed, what is the probability the data is <strong>never permanently lost</strong> over a year?"</em></td>
-      <td>If our PostgreSQL Primary crashes for 2 minutes during failover, <strong>Availability</strong> dipped for 2 minutes, <strong>but Durability is still 100%</strong> because the data survived intact on the Synchronous Standby disk and S3 (`99.999999999%` — 11 Nines)!</td>
+      <td>If our PostgreSQL Primary crashes for 2 minutes during failover, <strong>Availability</strong> dipped for 2 minutes, <strong>but Durability is still 100%</strong> because the data survived intact on the Synchronous Standby disk and S3 (<code>99.999999999%</code> — 11 Nines)!</td>
     </tr>
   </tbody>
 </table>
@@ -197,13 +197,13 @@ How do Google, AWS, and Stripe govern reliability without halting feature veloci
 <span class="sources">(<a href="https://sre.google/sre-book/service-level-objectives/">Google SRE Book — Chapter 4: Service Level Objectives</a>)</span>
 </p>
 <ul>
-  <li><strong>SLI (Service Level Indicator — <em>The Thermometer Measurement</em>):</strong> The exact quantitative metric measured from Box 7 telemetry, e.g., <em>"The percentage of `POST /v1/orders` requests returning non-5xx responses in `< 250 ms` over a 5-minute window."</em></li>
-  <li><strong>SLO (Service Level Objective — <em>Our Internal Engineering Target</em>):</strong> The target bound on the SLI, e.g., <em>"`99.95%` of `POST /v1/orders` requests per 30 days must meet the SLI."</em></li>
-  <li><strong>SLA (Service Level Agreement — <em>The External Legal Contract with Financial Penalties</em>):</strong> Always set <strong>looser</strong> than the internal SLO (e.g., internal `SLO = 99.95%`, external customer `SLA = 99.9%`) so internal alarms page engineers <em>before</em> you owe customers a 10% refund!</li>
-  <li><strong>Error Budget ($\mathbf{100\% - \text{SLO}}$):</strong> If your 30-day SLO is `99.9%`, your Error Budget is **`0.1%` (`43.8 minutes` of downtime or `1,000` failed requests per million)**.
+  <li><strong>SLI (Service Level Indicator — <em>The Thermometer Measurement</em>):</strong> The exact quantitative metric measured from Box 7 telemetry, e.g., <em>"The percentage of <code>POST /v1/orders</code> requests returning non-5xx responses in <code>&lt; 250 ms</code> over a 5-minute window."</em></li>
+  <li><strong>SLO (Service Level Objective — <em>Our Internal Engineering Target</em>):</strong> The target bound on the SLI, e.g., <em>"<code>99.95%</code> of <code>POST /v1/orders</code> requests per 30 days must meet the SLI."</em></li>
+  <li><strong>SLA (Service Level Agreement — <em>The External Legal Contract with Financial Penalties</em>):</strong> Always set <strong>looser</strong> than the internal SLO (e.g., internal <code>SLO = 99.95%</code>, external customer <code>SLA = 99.9%</code>) so internal alarms page engineers <em>before</em> you owe customers a 10% refund!</li>
+  <li><strong>Error Budget (100% &minus; SLO):</strong> If your 30-day SLO is <code>99.9%</code>, your Error Budget is <strong><code>0.1%</code> (<code>43.8 minutes</code> of downtime or <code>1,000</code> failed requests per million)</strong>.
     <ul>
-      <li>While Error Budget remaining $> 0\%$: Product teams can deploy fast, run chaos tests, and launch risky features.</li>
-      <li>When Error Budget hits $0\%$: Feature launches freeze automatically; 100% of engineering time shifts to reliability/resilience fixes until the budget replenishes.</li>
+      <li>While Error Budget remaining &gt; 0%: Product teams can deploy fast, run chaos tests, and launch risky features.</li>
+      <li>When Error Budget hits 0%: Feature launches freeze automatically; 100% of engineering time shifts to reliability/resilience fixes until the budget replenishes.</li>
     </ul>
   </li>
 </ul>
@@ -222,17 +222,17 @@ How do Google, AWS, and Stripe govern reliability without halting feature veloci
   <tbody>
     <tr>
       <td><strong>99.9% (3 Nines)</strong></td>
-      <td>$1\times$ (Baseline Multi-AZ Cloud Setup)</td>
+      <td>1&times; (Baseline Multi-AZ Cloud Setup)</td>
       <td>Internal employee tools, batch analytics, B2B reporting dashboards, comment sections.</td>
     </tr>
     <tr>
       <td><strong>99.99% (4 Nines)</strong></td>
-      <td>$3\times–5\times$ (Automated failover, chaos testing, zero-downtime deploys, read-fallback caches)</td>
+      <td>3&times;–5&times; (Automated failover, chaos testing, zero-downtime deploys, read-fallback caches)</td>
       <td>Core e-commerce checkout, social feed read path, ride-Dispatch matching, SaaS APIs.</td>
     </tr>
     <tr>
       <td><strong>99.999% (5 Nines)</strong></td>
-      <td>$10\times–25\times$ (Active-Active Multi-Region, custom consensus/global traffic routing, 24/7 SRE follow-the-sun)</td>
+      <td>10&times;–25&times; (Active-Active Multi-Region, custom consensus/global traffic routing, 24/7 SRE follow-the-sun)</td>
       <td>Cloud DNS/IAM control planes, payment card networks (Visa/Stripe core), emergency 911 systems.</td>
     </tr>
   </tbody>
@@ -245,9 +245,9 @@ How do Google, AWS, and Stripe govern reliability without halting feature veloci
   <li><strong>Availability vs Durability:</strong> Imagine the school library closes for 1 hour because the power went out. For that 1 hour, the library was <strong>Unavailable</strong> (you couldn't borrow a book). Did all the books inside burn to ashes? <strong>No!</strong> When the lights come back on, every single book is still safely on the shelf—that's <strong>100% Durability</strong>!</li>
   <li><strong>SLI vs SLO vs SLA:</strong>
     <ul>
-      <li><strong>SLI</strong> is the speedometer in your mom's car reading `62 mph`.</li>
-      <li><strong>SLO</strong> is your mom's personal rule: <em>"I always stay under `65 mph` to be safe."</em></li>
-      <li><strong>SLA</strong> is the police ticket limit at `70 mph`: you set your personal rule (`65 mph`) stricter than the police ticket (`70 mph`) so you have a `5 mph` buffer before you ever pay a fine!</li>
+      <li><strong>SLI</strong> is the speedometer in your mom's car reading <code>62 mph</code>.</li>
+      <li><strong>SLO</strong> is your mom's personal rule: <em>"I always stay under <code>65 mph</code> to be safe."</em></li>
+      <li><strong>SLA</strong> is the police ticket limit at <code>70 mph</code>: you set your personal rule (<code>65 mph</code>) stricter than the police ticket (<code>70 mph</code>) so you have a <code>5 mph</code> buffer before you ever pay a fine!</li>
     </ul>
   </li>
 </ul>
@@ -273,22 +273,22 @@ How do Google, AWS, and Stripe govern reliability without halting feature veloci
 <!-- ===================================================================== -->
 <h2><span class="n">§8</span>Pitfalls &amp; Traps</h2>
 
-<div class="pitfall"><strong>⚠️ Pitfall 1 — Assuming "Two Replicas in the Same Rack/AZ" Gives Independent Parallel Availability ($1 - p^2$):</strong> The parallel availability equation $A = 1 - (1 - A_1)(1 - A_2)$ ONLY holds if failures are statistically independent! If both servers share the same power supply, top-of-rack switch, Availability Zone, or buggy configuration push, a single event kills both simultaneously (<strong>Common-Mode Failure</strong>). Place replicas across distinct Failure Domains (separate AZs/Regions) and stagger deployments via Canaries!</div>
+<div class="pitfall"><strong>⚠️ Pitfall 1 — Assuming "Two Replicas in the Same Rack/AZ" Gives Independent Parallel Availability (1 &minus; p<sup>2</sup>):</strong> The parallel availability equation A = 1 &minus; (1 &minus; A<sub>1</sub>)(1 &minus; A<sub>2</sub>) ONLY holds if failures are statistically independent! If both servers share the same power supply, top-of-rack switch, Availability Zone, or buggy configuration push, a single event kills both simultaneously (<strong>Common-Mode Failure</strong>). Place replicas across distinct Failure Domains (separate AZs/Regions) and stagger deployments via Canaries!</div>
 
-<div class="pitfall"><strong>⚠️ Pitfall 2 — Defining an Availability SLI Only by Server-Side HTTP 5xx Count:</strong> If your load balancer or DNS breaks and drops 100% of customer packets before they reach your Spring Boot pods, your pods log `0` HTTP 500 errors (`100% success`!) while your users experience a `100% outage`. Always combine edge/load-balancer metrics with synthetic client probes from outside the VPC!</div>
+<div class="pitfall"><strong>⚠️ Pitfall 2 — Defining an Availability SLI Only by Server-Side HTTP 5xx Count:</strong> If your load balancer or DNS breaks and drops 100% of customer packets before they reach your Spring Boot pods, your pods log <code>0</code> HTTP 500 errors (<code>100% success</code>!) while your users experience a <code>100% outage</code>. Always combine edge/load-balancer metrics with synthetic client probes from outside the VPC!</div>
 
 <!-- ===================================================================== -->
 <h2><span class="n">§9</span>Recap &amp; Glossary</h2>
 
 <ul class="recap">
-  <li><strong>The Nines:</strong> `99.9%` = `8.77 hr/yr`; `99.99%` = `52.6 min/yr`; `99.999%` = `5.26 min/yr`.</li>
-  <li><strong>Series vs Parallel Math:</strong> Synchronous dependencies multiply availability downward ($A_1 \times A_2$); independent parallel replicas multiply failure probability downward ($1 - F_1 \times F_2$).</li>
-  <li><strong>Shrink MTTR First:</strong> Since $A = \frac{\text{MTBF}}{\text{MTBF} + \text{MTTR}}$, automating detection and failover (cutting MTTR from 30 minutes to 5 seconds) is the fastest way to gain another Nine.</li>
+  <li><strong>The Nines:</strong> <code>99.9%</code> = <code>8.77 hr/yr</code>; <code>99.99%</code> = <code>52.6 min/yr</code>; <code>99.999%</code> = <code>5.26 min/yr</code>.</li>
+  <li><strong>Series vs Parallel Math:</strong> Synchronous dependencies multiply availability downward (A<sub>1</sub> &times; A<sub>2</sub>); independent parallel replicas multiply failure probability downward (1 &minus; F<sub>1</sub> &times; F<sub>2</sub>).</li>
+  <li><strong>Shrink MTTR First:</strong> Since A = MTBF / (MTBF + MTTR), automating detection and failover (cutting MTTR from 30 minutes to 5 seconds) is the fastest way to gain another Nine.</li>
 </ul>
 
 <h3>Glossary</h3>
 <dl class="glossary">
-  <dt>Error Budget</dt><dd>$1 - \text{SLO}$, representing the maximum allowable unreliability over a window (e.g., 43.8 minutes/month at 99.9%) that balances feature velocity against stability.</dd>
+  <dt>Error Budget</dt><dd>1 &minus; SLO, representing the maximum allowable unreliability over a window (e.g., 43.8 minutes/month at 99.9%) that balances feature velocity against stability.</dd>
   <dt>Graceful Degradation</dt><dd>Maintaining core functionality when non-critical dependencies fail (e.g., serving slightly stale cached feeds or hiding "Who's Online" badges instead of returning HTTP 500).</dd>
 </dl>
 
@@ -298,10 +298,10 @@ How do Google, AWS, and Stripe govern reliability without halting feature veloci
 <div class="gate">
   <h3>🎯 Socratic Verification Gate — Topic 008 (Score &ge; 4/5 Required)</h3>
   <ol>
-    <li><strong><code>[theory]</code>:</strong> Explain the difference between <strong>Availability</strong> (`99.99%`) and <strong>Durability</strong> (`99.999999999%`). Give a concrete failure scenario in <em>PulseStream</em> where Availability drops to `0%` for 3 minutes while Durability remains `100%`.</li>
-    <li><strong><code>[practical]</code>:</strong> An API flow calls 3 microservices synchronously in series: Service A (`99.9%`), Service B (`99.9%`), and Service C (`99.0%`). (a) What is the combined availability of the flow? (b) If we deploy <strong>2 independent instances of Service C in parallel across two Availability Zones</strong> (each `99.0%`), what does Service C's availability become, and what is the new combined availability of the whole flow?</li>
-    <li><strong><code>[diagram]</code>:</strong> Explain the hierarchy of <strong>SLI &rarr; SLO &rarr; SLA</strong> and why an engineering team whose customer SLA is `99.9%` sets their internal paging SLO at `99.95%`.</li>
-    <li><strong><code>[trade-offs]</code>:</strong> A startup founder says: <em>"Every microservice in our company must be built for Five Nines (`99.999%` — active-active multi-region) from Day 1!"</em> Using the cost/complexity table and Error Budget philosophy, explain why that is a terrible engineering decision for most services.</li>
+    <li><strong><code>[theory]</code>:</strong> Explain the difference between <strong>Availability</strong> (<code>99.99%</code>) and <strong>Durability</strong> (<code>99.999999999%</code>). Give a concrete failure scenario in <em>PulseStream</em> where Availability drops to <code>0%</code> for 3 minutes while Durability remains <code>100%</code>.</li>
+    <li><strong><code>[practical]</code>:</strong> An API flow calls 3 microservices synchronously in series: Service A (<code>99.9%</code>), Service B (<code>99.9%</code>), and Service C (<code>99.0%</code>). (a) What is the combined availability of the flow? (b) If we deploy <strong>2 independent instances of Service C in parallel across two Availability Zones</strong> (each <code>99.0%</code>), what does Service C's availability become, and what is the new combined availability of the whole flow?</li>
+    <li><strong><code>[diagram]</code>:</strong> Explain the hierarchy of <strong>SLI &rarr; SLO &rarr; SLA</strong> and why an engineering team whose customer SLA is <code>99.9%</code> sets their internal paging SLO at <code>99.95%</code>.</li>
+    <li><strong><code>[trade-offs]</code>:</strong> A startup founder says: <em>"Every microservice in our company must be built for Five Nines (<code>99.999%</code> — active-active multi-region) from Day 1!"</em> Using the cost/complexity table and Error Budget philosophy, explain why that is a terrible engineering decision for most services.</li>
   </ol>
 </div>
 

@@ -61,7 +61,7 @@
 <p class="crumb"><a href="../overview.html">High-Level System Design (HLD)</a> › Phase 1: Foundations › Topic 9 of 140 · <span style="color:#7a1f1f;font-weight:700">DEEP</span></p>
 
 <div class="tldr">
-  <strong>0. TL;DR in Simple English —</strong> <strong>Scalability</strong> is a system's ability to handle growing load (`100 QPS` &rarr; `100,000 QPS`) by adding hardware without degrading `p99` latency. <strong>Elasticity</strong> is how fast the system automatically expands AND shrinks hardware in real time (`20 pods at 8 PM` &rarr; `3 pods at 4 AM`) so you don't go bankrupt. Why doesn't adding 100 servers always give $100\times$ throughput? Because <strong>Amdahl's Law</strong> (shared serial bottlenecks) and Neil Gunther's <strong>Universal Scalability Law</strong> (cross-node coordination overhead) bend the curve down!
+  <strong>0. TL;DR in Simple English —</strong> <strong>Scalability</strong> is a system's ability to handle growing load (<code>100 QPS</code> &rarr; <code>100,000 QPS</code>) by adding hardware without degrading <code>p99</code> latency. <strong>Elasticity</strong> is how fast the system automatically expands AND shrinks hardware in real time (<code>20 pods at 8 PM</code> &rarr; <code>3 pods at 4 AM</code>) so you don't go bankrupt. Why doesn't adding 100 servers always give 100&times; throughput? Because <strong>Amdahl's Law</strong> (shared serial bottlenecks) and Neil Gunther's <strong>Universal Scalability Law</strong> (cross-node coordination overhead) bend the curve down!
 </div>
 
 <!-- ===================================================================== -->
@@ -87,11 +87,11 @@
 Every senior engineer has lived through this painful production incident:
 </p>
 <ul>
-  <li><strong>The Incident:</strong> Traffic spikes $4\times$. Kubernetes Horizontal Pod Autoscaler (HPA) spins up `40` new Spring Boot pods (from `10` to `50` pods). Instead of throughput increasing $5\times$, <strong>total system throughput drops by 60% and database CPU hits 100% lock wait</strong>!</li>
+  <li><strong>The Incident:</strong> Traffic spikes 4&times;. Kubernetes Horizontal Pod Autoscaler (HPA) spins up <code>40</code> new Spring Boot pods (from <code>10</code> to <code>50</code> pods). Instead of throughput increasing 5&times;, <strong>total system throughput drops by 60% and database CPU hits 100% lock wait</strong>!</li>
   <li><strong>Why Did Adding Servers Make the System Slower?</strong>
     <ol>
-      <li><strong>Amdahl's Serial Contention ($\alpha$):</strong> All 50 pods were contending for the exact same `UPDATE inventory SET stock = stock - 1 WHERE item_id = 99` row lock on a single PostgreSQL primary!</li>
-      <li><strong>Universal Scalability Law Coherence Penalty ($\beta$):</strong> 50 pods &times; 20 HikariCP connections = `1,000` active PostgreSQL connections fighting over shared buffer-pool spinlocks and OS context switches!</li>
+      <li><strong>Amdahl's Serial Contention (&alpha;):</strong> All 50 pods were contending for the exact same <code>UPDATE inventory SET stock = stock - 1 WHERE item_id = 99</code> row lock on a single PostgreSQL primary!</li>
+      <li><strong>Universal Scalability Law Coherence Penalty (&beta;):</strong> 50 pods &times; 20 HikariCP connections = <code>1,000</code> active PostgreSQL connections fighting over shared buffer-pool spinlocks and OS context switches!</li>
     </ol>
   </li>
 </ul>
@@ -111,8 +111,8 @@ Every senior engineer has lived through this painful production incident:
   <tbody>
     <tr>
       <td><strong>How It Works</strong></td>
-      <td>Upgrade instance from `8 vCPU / 32 GB RAM` to `128 vCPU / 2 TB RAM`.</td>
-      <td>Keep commodity `8 vCPU / 32 GB` nodes and grow fleet from `2` nodes to `200` nodes behind a Load Balancer / Shard Router.</td>
+      <td>Upgrade instance from <code>8 vCPU / 32 GB RAM</code> to <code>128 vCPU / 2 TB RAM</code>.</td>
+      <td>Keep commodity <code>8 vCPU / 32 GB</code> nodes and grow fleet from <code>2</code> nodes to <code>200</code> nodes behind a Load Balancer / Shard Router.</td>
     </tr>
     <tr>
       <td><strong>Code &amp; Consistency Impact</strong></td>
@@ -121,7 +121,7 @@ Every senior engineer has lived through this painful production incident:
     </tr>
     <tr>
       <td><strong>Hard Ceiling &amp; SPOF</strong></td>
-      <td>Hits physical silicon ceiling (`~256 vCPUs / ~4–24 TB RAM`), non-linear hardware cost, and remains a <strong>Single Point of Failure (SPOF)</strong>!</td>
+      <td>Hits physical silicon ceiling (<code>~256 vCPUs / ~4–24 TB RAM</code>), non-linear hardware cost, and remains a <strong>Single Point of Failure (SPOF)</strong>!</td>
       <td>No theoretical ceiling; survives individual node/AZ crashes with zero downtime.</td>
     </tr>
   </tbody>
@@ -174,8 +174,8 @@ C(N) = N / (1 + &alpha;(N - 1) + &beta; * N * (N - 1))
 
 <h3>3.3 Scalability vs Elasticity (And Why Stateful Elasticity Is Much Harder)</h3>
 <ul>
-  <li><strong>Stateless Elasticity (Box 2 — Fast, Seconds):</strong> When Kubernetes HPA sees QPS per pod rise above `2,000 QPS`, it boots 10 new Spring Boot containers. Because pods hold zero state (Universal Law 2), new pods register with the Load Balancer in `15–30 seconds`, and excess pods terminate cleanly at night via `SIGTERM` graceful drain.</li>
-  <li><strong>Stateful Scaling (Box 6 — Slow, Hours/Minutes):</strong> Adding a new database shard to a 10 TB cluster requires copying hundreds of gigabytes over the network (<strong>Rebalancing</strong>) while serving live reads and writes! That is why we pre-create logical virtual shards/partitions (e.g., `1,024` logical shards or Consistent Hashing virtual nodes) or separate compute nodes from shared cloud storage (like AWS Aurora / Snowflake).</li>
+  <li><strong>Stateless Elasticity (Box 2 — Fast, Seconds):</strong> When Kubernetes HPA sees QPS per pod rise above <code>2,000 QPS</code>, it boots 10 new Spring Boot containers. Because pods hold zero state (Universal Law 2), new pods register with the Load Balancer in <code>15–30 seconds</code>, and excess pods terminate cleanly at night via <code>SIGTERM</code> graceful drain.</li>
+  <li><strong>Stateful Scaling (Box 6 — Slow, Hours/Minutes):</strong> Adding a new database shard to a 10 TB cluster requires copying hundreds of gigabytes over the network (<strong>Rebalancing</strong>) while serving live reads and writes! That is why we pre-create logical virtual shards/partitions (e.g., <code>1,024</code> logical shards or Consistent Hashing virtual nodes) or separate compute nodes from shared cloud storage (like AWS Aurora / Snowflake).</li>
 </ul>
 
 <!-- ===================================================================== -->
@@ -191,17 +191,17 @@ C(N) = N / (1 + &alpha;(N - 1) + &beta; * N * (N - 1))
   </thead>
   <tbody>
     <tr>
-      <td><strong>Stage 1 (`0 – 5,000 QPS`)</strong></td>
+      <td><strong>Stage 1 (<code>0 – 5,000 QPS</code>)</strong></td>
       <td><strong>Scale Vertically + Add CDN (Box 1) + Stateless App Replicas (Box 2)</strong></td>
-      <td>A single `32 vCPU / 128 GB RAM` PostgreSQL primary + CDN handles 5,000 QPS with zero distributed data headaches.</td>
+      <td>A single <code>32 vCPU / 128 GB RAM</code> PostgreSQL primary + CDN handles 5,000 QPS with zero distributed data headaches.</td>
     </tr>
     <tr>
-      <td><strong>Stage 2 (`5,000 – 50,000 QPS`)</strong></td>
+      <td><strong>Stage 2 (<code>5,000 – 50,000 QPS</code>)</strong></td>
       <td><strong>Add Redis Cache (Box 4) + DB Read Replicas (Box 6) + Async Kafka Queues (Box 5)</strong></td>
       <td>Offloads 90%+ of reads to Redis/Replicas and smooths write spikes via Kafka without breaking single-primary DB schemas.</td>
     </tr>
     <tr>
-      <td><strong>Stage 3 (`50,000+ Write QPS` or `> 4 TB DB`)</strong></td>
+      <td><strong>Stage 3 (<code>50,000+ Write QPS</code> or <code>&gt; 4 TB DB</code>)</strong></td>
       <td><strong>Horizontal Database Sharding / Partitioning (Box 6)</strong></td>
       <td>Only shard when single-primary writes or single-node disk size crosses physical limits (Universal Law 5).</td>
     </tr>
@@ -213,7 +213,7 @@ C(N) = N / (1 + &alpha;(N - 1) + &beta; * N * (N - 1))
 
 <ul>
   <li><strong>Vertical vs Horizontal Scaling:</strong> Imagine you need to move 1,000 bricks. <strong>Vertical scaling</strong> is hiring one giant bodybuilder who can carry 50 bricks at once—super simple, until he gets sick (Single Point of Failure!) or you have 1,000,000 bricks (no human is that big!). <strong>Horizontal scaling</strong> is hiring 100 normal people who each carry 10 bricks at the same time.</li>
-  <li><strong>Amdahl's Law &amp; USL:</strong> Why don't 100 people move bricks $100\times$ faster if there is only <strong>one narrow doorway</strong> (`&alpha;` = serial bottleneck)? Because all 100 people get stuck in a line at the doorway! Even worse, if they start bumping into each other and arguing about who goes first (`&beta;` = coherence penalty), 100 people in a tiny hallway actually move <strong>fewer</strong> bricks per minute than 5 people!</li>
+  <li><strong>Amdahl's Law &amp; USL:</strong> Why don't 100 people move bricks 100&times; faster if there is only <strong>one narrow doorway</strong> (<code>&alpha;</code> = serial bottleneck)? Because all 100 people get stuck in a line at the doorway! Even worse, if they start bumping into each other and arguing about who goes first (<code>&beta;</code> = coherence penalty), 100 people in a tiny hallway actually move <strong>fewer</strong> bricks per minute than 5 people!</li>
 </ul>
 
 <!-- ===================================================================== -->
@@ -227,7 +227,7 @@ C(N) = N / (1 + &alpha;(N - 1) + &beta; * N * (N - 1))
 <div class="callout">
   <strong>Production Incident: The Auto-Scaler That Killed New Spring Boot Pods on Arrival</strong>
   <ul>
-    <li><strong>What Happened:</strong> During a flash traffic spike, Kubernetes HPA launched 20 new Spring Boot pods. The moment each pod passed its `/health` check, the Load Balancer sent it `3,000 QPS` of production traffic. All 20 new pods immediately hit `100% CPU`, timed out for 45 seconds, failed health checks, and entered a `CrashLoopBackOff` death spiral!</li>
+    <li><strong>What Happened:</strong> During a flash traffic spike, Kubernetes HPA launched 20 new Spring Boot pods. The moment each pod passed its <code>/health</code> check, the Load Balancer sent it <code>3,000 QPS</code> of production traffic. All 20 new pods immediately hit <code>100% CPU</code>, timed out for 45 seconds, failed health checks, and entered a <code>CrashLoopBackOff</code> death spiral!</li>
     <li><strong>Root Cause (JVM JIT + Cold L1 Cache):</strong> A brand-new JVM starts in interpreted bytecode mode (C1/C2 JIT compilation hasn't warmed up hot methods yet, taking massive CPU) AND its local L1 cache / connection pools are completely cold!</li>
     <li><strong>Staff Fix:</strong>
       <ol>
@@ -250,13 +250,13 @@ C(N) = N / (1 + &alpha;(N - 1) + &beta; * N * (N - 1))
 
 <ul class="recap">
   <li><strong>Vertical vs Horizontal:</strong> Scale up first for simplicity; scale out horizontally for fault tolerance and unbounded growth.</li>
-  <li><strong>Amdahl's Law ($1/\alpha$):</strong> Throughput is capped by the fraction $\alpha$ of work that touches a single serial bottleneck.</li>
-  <li><strong>Universal Scalability Law:</strong> Cross-node coordination ($\beta$) causes throughput to degrade at high node counts unless you adopt a <strong>Share-Nothing Architecture</strong>.</li>
+  <li><strong>Amdahl's Law (1 / &alpha;):</strong> Throughput is capped by the fraction &alpha; of work that touches a single serial bottleneck.</li>
+  <li><strong>Universal Scalability Law:</strong> Cross-node coordination (&beta;) causes throughput to degrade at high node counts unless you adopt a <strong>Share-Nothing Architecture</strong>.</li>
 </ul>
 
 <h3>Glossary</h3>
 <dl class="glossary">
-  <dt>Share-Nothing Architecture</dt><dd>A distributed design where each node/shard processes its own subset of requests using its own independent CPU, RAM, and disk without coordinating locks or memory with peers ($\alpha \to 0, \beta \to 0$).</dd>
+  <dt>Share-Nothing Architecture</dt><dd>A distributed design where each node/shard processes its own subset of requests using its own independent CPU, RAM, and disk without coordinating locks or memory with peers (&alpha; &rarr; 0, &beta; &rarr; 0).</dd>
   <dt>Elasticity</dt><dd>The automated, workload-driven provisioning and de-provisioning of compute resources so capacity tracks demand in near-real time.</dd>
 </dl>
 
@@ -266,9 +266,9 @@ C(N) = N / (1 + &alpha;(N - 1) + &beta; * N * (N - 1))
 <div class="gate">
   <h3>🎯 Socratic Verification Gate — Topic 009 (Score &ge; 4/5 Required)</h3>
   <ol>
-    <li><strong><code>[theory]</code>:</strong> Using <strong>Amdahl's Law</strong>, if `10%` ($\alpha = 0.10$) of every checkout request must acquire a global mutex lock on a single node, what is the maximum theoretical speedup you can ever achieve even if you scale from 1 server to 1,000 servers? How do you redesign the data model so $\alpha \to 0$?</li>
-    <li><strong><code>[practical]</code>:</strong> Why does Neil Gunther's <strong>Universal Scalability Law (USL)</strong> curve bend <em>downward</em> at high node counts whereas Amdahl's Law only flattens out? Give one concrete example of the $\beta$ coherence penalty in a Spring Boot + PostgreSQL architecture.</li>
-    <li><strong><code>[diagram]</code>:</strong> Walk through the <strong>3-Stage Pragmatic Scaling Roadmap</strong> for <em>PulseStream</em> as it grows from `500 QPS` to `100,000 QPS`. Why do we add CDN + Redis + Read Replicas <em>before</em> sharding the SQL database?</li>
+    <li><strong><code>[theory]</code>:</strong> Using <strong>Amdahl's Law</strong>, if <code>10%</code> (&alpha; = 0.10) of every checkout request must acquire a global mutex lock on a single node, what is the maximum theoretical speedup you can ever achieve even if you scale from 1 server to 1,000 servers? How do you redesign the data model so &alpha; &rarr; 0?</li>
+    <li><strong><code>[practical]</code>:</strong> Why does Neil Gunther's <strong>Universal Scalability Law (USL)</strong> curve bend <em>downward</em> at high node counts whereas Amdahl's Law only flattens out? Give one concrete example of the &beta; coherence penalty in a Spring Boot + PostgreSQL architecture.</li>
+    <li><strong><code>[diagram]</code>:</strong> Walk through the <strong>3-Stage Pragmatic Scaling Roadmap</strong> for <em>PulseStream</em> as it grows from <code>500 QPS</code> to <code>100,000 QPS</code>. Why do we add CDN + Redis + Read Replicas <em>before</em> sharding the SQL database?</li>
     <li><strong><code>[trade-offs]</code>:</strong> Why can stateless Box 2 pods scale elastically in 20 seconds when traffic spikes, whereas stateful Box 6 database shards cannot?</li>
   </ol>
 </div>

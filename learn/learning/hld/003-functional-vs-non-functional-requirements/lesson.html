@@ -170,7 +170,7 @@ Senior and Staff architects have a mental compiler that translates every NFR dir
       <td><strong>High Write Throughput</strong></td>
       <td><code>&gt; 100,000 writes/sec</code></td>
       <td>Law 1 &amp; Law 2</td>
-      <td>Consistent-Hash Sharding across $N$ DB nodes (Box 6) + Append-only LSM-Tree storage (Cassandra/RocksDB) + Kafka write buffering (Box 5).</td>
+      <td>Consistent-Hash Sharding across N DB nodes (Box 6) + Append-only LSM-Tree storage (Cassandra/RocksDB) + Kafka write buffering (Box 5).</td>
     </tr>
     <tr>
       <td><strong>High Availability (Fault Tolerance)</strong></td>
@@ -182,17 +182,17 @@ Senior and Staff architects have a mental compiler that translates every NFR dir
       <td><strong>High Durability</strong></td>
       <td><code>99.999999999%</code> (11 Nines), <code>RPO = 0</code></td>
       <td>Law 1 &amp; Law 4</td>
-      <td>Synchronous Write-Ahead Log (`fsync`) replicated across &ge;3 Availability Zones before returning HTTP 200 (Box 6) + Point-in-Time WAL Archiving to S3 (Box 7).</td>
+      <td>Synchronous Write-Ahead Log (<code>fsync</code>) replicated across &ge;3 Availability Zones before returning HTTP 200 (Box 6) + Point-in-Time WAL Archiving to S3 (Box 7).</td>
     </tr>
     <tr>
       <td><strong>Strong Consistency</strong></td>
       <td>Linearizable / Serializable</td>
       <td>Law 4 (CAP/PACELC)</td>
-      <td>Single-Leader primary reads/writes, `SELECT FOR UPDATE` / Serializable MVCC, or Raft/Paxos consensus groups (Spanner/CockroachDB in Box 6).</td>
+      <td>Single-Leader primary reads/writes, <code>SELECT FOR UPDATE</code> / Serializable MVCC, or Raft/Paxos consensus groups (Spanner/CockroachDB in Box 6).</td>
     </tr>
     <tr>
       <td><strong>Spike / Burst Resilience</strong></td>
-      <td>$10\times$ traffic flash sale in 1 second</td>
+      <td>10&times; traffic flash sale in 1 second</td>
       <td>Law 3 (Little's Law)</td>
       <td>Edge Rate Limiting / Virtual Waiting Room (Box 1/3) + Async Queue decoupling (Box 5) + Warm Auto-Scaling pools (Box 7).</td>
     </tr>
@@ -254,19 +254,19 @@ Because of <strong>Universal Law 4</strong> and <strong>Universal Law 5</strong>
   </thead>
   <tbody>
     <tr>
-      <td><strong>Ultra-Low Latency (`&lt;10ms`) vs Strict Multi-Region Consistency</strong></td>
-      <td>Light in fiber takes `~70ms` one-way across the Atlantic (Law 1). You cannot synchronously wait for a quorum in Europe and still answer a US user in `10ms` (Law 4 / PACELC).</td>
+      <td><strong>Ultra-Low Latency (<code>&lt;10ms</code>) vs Strict Multi-Region Consistency</strong></td>
+      <td>Light in fiber takes <code>~70ms</code> one-way across the Atlantic (Law 1). You cannot synchronously wait for a quorum in Europe and still answer a US user in <code>10ms</code> (Law 4 / PACELC).</td>
       <td>Pin each user's writes to a local Home Region (or use eventual consistency for non-financial reads) and reserve cross-region sync consensus only for rare critical state changes.</td>
     </tr>
     <tr>
       <td><strong>99.999% Availability vs Lowest Cloud Cost</strong></td>
-      <td>Five Nines requires hot Active-Active multi-region redundancy ($2\times–3\times$ idle compute/DB headroom) to absorb a full region outage instantly.</td>
+      <td>Five Nines requires hot Active-Active multi-region redundancy (2&times;–3&times; idle compute/DB headroom) to absorb a full region outage instantly.</td>
       <td>Tier services by criticality: Tier-0 (Auth, Checkout) gets Multi-AZ/Multi-Region Active-Active; Tier-2 (Recommendations, Analytics) uses cheaper single-region with graceful degradation.</td>
     </tr>
     <tr>
-      <td><strong>Zero Data Loss (`RPO=0`) vs Maximum Write Throughput</strong></td>
-      <td>`RPO=0` requires `fsync` to disk + synchronous replication ACK from a standby before returning success (`~2–5ms` lock hold per write).</td>
-      <td>Use Group Commit (batching 100 concurrent WAL flushes into a single disk `fsync`) for financial data; use async replication (`acks=1`) for high-volume clickstream/telemetry logs.</td>
+      <td><strong>Zero Data Loss (<code>RPO=0</code>) vs Maximum Write Throughput</strong></td>
+      <td><code>RPO=0</code> requires <code>fsync</code> to disk + synchronous replication ACK from a standby before returning success (<code>~2–5ms</code> lock hold per write).</td>
+      <td>Use Group Commit (batching 100 concurrent WAL flushes into a single disk <code>fsync</code>) for financial data; use async replication (<code>acks=1</code>) for high-volume clickstream/telemetry logs.</td>
     </tr>
   </tbody>
 </table>
@@ -306,9 +306,9 @@ If you start welding metal before asking about speed, armor, or passenger count,
   <strong>Incident: The Single-Node Redis "Database" Wipeout</strong>
   <ul>
     <li><strong>Symptoms:</strong> An EC2 host hardware reboot wiped 4 hours of user shopping carts and pending webhook state.</li>
-    <li><strong>Root Cause:</strong> The team needed low latency (`NFR: p99 &lt; 5ms`) and stored primary state in Redis with default `RDB snapshot every 15 minutes` and asynchronous replication, assuming "Redis Cluster is highly available, so our data is durable!"</li>
+    <li><strong>Root Cause:</strong> The team needed low latency (<code>NFR: p99 &lt; 5ms</code>) and stored primary state in Redis with default <code>RDB snapshot every 15 minutes</code> and asynchronous replication, assuming "Redis Cluster is highly available, so our data is durable!"</li>
     <li><strong>Key Distinction:</strong> <strong>Availability</strong> means the service answers requests right now; <strong>Durability</strong> means committed data survives power loss forever. They are independent NFRs!</li>
-    <li><strong>Prevention:</strong> Store durable truth in an ACID/WAL database (Box 6) and treat Box 4 (Redis) strictly as a disposable read cache—or if using Redis for transient locks/queues, pair with `AOF fsync=always/everysec` + fallback reconstruction from DB.</li>
+    <li><strong>Prevention:</strong> Store durable truth in an ACID/WAL database (Box 6) and treat Box 4 (Redis) strictly as a disposable read cache—or if using Redis for transient locks/queues, pair with <code>AOF fsync=always/everysec</code> + fallback reconstruction from DB.</li>
   </ul>
 </div>
 
@@ -344,7 +344,7 @@ If you start welding metal before asking about speed, armor, or passenger count,
 
 <ul class="recap">
   <li><strong>Functional Requirements (FRs) = The Verbs:</strong> Define the top 3–4 core user actions &rarr; maps to APIs and base schema.</li>
-  <li><strong>Non-Functional Requirements (NFRs) = The Physics:</strong> Quantify Latency (`p50/p99`), Throughput (`QPS`), Availability (`99.99%`), Durability (`RPO=0`), and Consistency (`CP vs AP`) &rarr; dictates all 7 Boxes.</li>
+  <li><strong>Non-Functional Requirements (NFRs) = The Physics:</strong> Quantify Latency (<code>p50/p99</code>), Throughput (<code>QPS</code>), Availability (<code>99.99%</code>), Durability (<code>RPO=0</code>), and Consistency (<code>CP vs AP</code>) &rarr; dictates all 7 Boxes.</li>
   <li><strong>Split NFRs Per Path:</strong> Almost every real system mixes an AP read-heavy path (feeds, catalogs, search) with a CP write-critical path (payments, inventory, seat locks).</li>
 </ul>
 
@@ -363,7 +363,7 @@ If you start welding metal before asking about speed, armor, or passenger count,
   <ol>
     <li><strong><code>[theory]</code>:</strong> Explain in plain English why two systems with the exact same Functional Requirement (<em>"Store and retrieve a list of items for a user"</em>) might need completely different architectures if one is a "Saved Bookmarks list" and the other is a "Stock Exchange Order Book."</li>
     <li><strong><code>[practical]</code>:</strong> Turn this vague product manager statement into <strong>4 concrete, measurable NFRs</strong> with realistic numbers for an e-commerce checkout system: <em>"Checkout should be super fast, never go down during Black Friday, and never lose an order."</em></li>
-    <li><strong><code>[diagram]</code>:</strong> For our flagship app *PulseStream*, map each of these 4 NFRs to the primary <strong>Box (1–7)</strong> it forces us to introduce: (a) 500,000 read QPS on creator profiles, (b) 100,000 follower push notifications per post without blocking the HTTP thread, (c) stopping a malicious IP from sending 10,000 requests/sec, (d) surviving the total power loss of Availability Zone `us-east-1a`.</li>
+    <li><strong><code>[diagram]</code>:</strong> For our flagship app <em>PulseStream</em>, map each of these 4 NFRs to the primary <strong>Box (1–7)</strong> it forces us to introduce: (a) 500,000 read QPS on creator profiles, (b) 100,000 follower push notifications per post without blocking the HTTP thread, (c) stopping a malicious IP from sending 10,000 requests/sec, (d) surviving the total power loss of Availability Zone <code>us-east-1a</code>.</li>
     <li><strong><code>[trade-offs]</code>:</strong> Distinguish <strong>Availability</strong> from <strong>Durability</strong>. Give one concrete scenario where a system is <strong>Durable but Temporarily Unavailable</strong>, and one scenario where a system is <strong>Available but Not Durable</strong>.</li>
   </ol>
 </div>

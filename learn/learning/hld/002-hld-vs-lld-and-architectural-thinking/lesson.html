@@ -178,7 +178,7 @@ Martin Fowler and Ralph Johnson famously defined software architecture as <stron
   </li>
   <li><strong>Type 2 Decisions (Two-Way Doors — Cheap to Reverse = LLD / Local Implementation):</strong>
     <ul>
-      <li>Refactoring a private helper method or switching from an `if/else` chain to a `Strategy` pattern inside one service.</li>
+      <li>Refactoring a private helper method or switching from an <code>if/else</code> chain to a <code>Strategy</code> pattern inside one service.</li>
       <li>Swapping an internal JSON parser library behind an interface.</li>
     </ul>
   </li>
@@ -241,7 +241,7 @@ Martin Fowler and Ralph Johnson famously defined software architecture as <stron
   <ol>
     <li><strong>At 1K Users (Monolith):</strong> An LLD <code>Observer</code> pattern (such as Spring's in-memory <code>ApplicationEventPublisher</code>) is enough to notify the email module when an order is placed.</li>
     <li><strong>At 1M Users (Multi-Pod / Microservices):</strong> If the JVM crashes right after <code>orderRepo.save()</code>, the in-memory LLD <code>Observer</code> event is lost forever! HLD forces you to upgrade the LLD in-memory event into a durable <strong>Transactional Outbox + Kafka</strong> pipeline (Boxes 5 &amp; 6).</li>
-    <li><strong>Clean LLD Enables Smooth HLD Evolution:</strong> Because you used the LLD <strong>Dependency Inversion Principle</strong> (programming `OrderService` against a `NotificationPort` interface instead of hardcoding `SmtpClient`), upgrading from in-process email to a Kafka producer at 1M users requires swapping <strong>one adapter class</strong> without rewriting business logic!</li>
+    <li><strong>Clean LLD Enables Smooth HLD Evolution:</strong> Because you used the LLD <strong>Dependency Inversion Principle</strong> (programming <code>OrderService</code> against a <code>NotificationPort</code> interface instead of hardcoding <code>SmtpClient</code>), upgrading from in-process email to a Kafka producer at 1M users requires swapping <strong>one adapter class</strong> without rewriting business logic!</li>
   </ol>
 </div>
 
@@ -265,7 +265,7 @@ Martin Fowler and Ralph Johnson famously defined software architecture as <stron
     <tr>
       <td><em>"Design an Object-Oriented Parking Lot / Chess Game / Vending Machine / LRU Cache class in code."</em></td>
       <td><strong>Pure LLD</strong> (Levels C3 &amp; C4)</td>
-      <td>Interfaces, class hierarchy, SOLID boundaries, design patterns (Strategy, State, Factory), concurrency locks (`ReentrantLock`), working Java code. (Do NOT add Kafka or CDN!)</td>
+      <td>Interfaces, class hierarchy, SOLID boundaries, design patterns (Strategy, State, Factory), concurrency locks (<code>ReentrantLock</code>), working Java code. (Do NOT add Kafka or CDN!)</td>
     </tr>
     <tr>
       <td><em>"Design a Distributed Rate Limiter / Job Scheduler / Connection Pool."</em></td>
@@ -319,7 +319,7 @@ Imagine building a massive city like New York:
     <tr>
       <td><strong>Duplicate Daily Invoice Charges</strong></td>
       <td>Developer used Spring's <code>@Scheduled(cron = "0 0 0 * * *")</code> (an in-JVM LLD timer) on a service scaled to 8 Kubernetes pods (HLD). At midnight, all 8 pods ran the billing job simultaneously!</td>
-      <td>Use a distributed lock/lease (e.g., ShedLock / DB `SKIP LOCKED` / Distributed Scheduler in Box 6) + Idempotency Keys per invoice date.</td>
+      <td>Use a distributed lock/lease (e.g., ShedLock / DB <code>SKIP LOCKED</code> / Distributed Scheduler in Box 6) + Idempotency Keys per invoice date.</td>
     </tr>
   </tbody>
 </table>
@@ -347,15 +347,15 @@ Imagine building a massive city like New York:
 <!-- ===================================================================== -->
 <h2><span class="n">§8</span>Pitfalls &amp; Traps</h2>
 
-<div class="pitfall"><strong>⚠️ Pitfall 1 — Writing Class Fields and Getters in an HLD Interview:</strong> In a 45-minute HLD interview, writing `private String firstName; public String getFirstName()` eats 10 minutes and signals junior-level scope. Instead, write compact database table schemas (`users(user_id PK, email UNIQUE, created_at)`) and focus on sharding keys, indexes, and access patterns.</div>
+<div class="pitfall"><strong>⚠️ Pitfall 1 — Writing Class Fields and Getters in an HLD Interview:</strong> In a 45-minute HLD interview, writing <code>private String firstName; public String getFirstName()</code> eats 10 minutes and signals junior-level scope. Instead, write compact database table schemas (<code>users(user_id PK, email UNIQUE, created_at)</code>) and focus on sharding keys, indexes, and access patterns.</div>
 
-<div class="pitfall"><strong>⚠️ Pitfall 2 — Ignoring the "First Law of Distributed Objects":</strong> Martin Fowler coined this law: <em>"Don't distribute your objects!"</em> Never take a fine-grained Java object graph (`Order.getCustomer().getAddress().getZipCode()`) and turn each getter into a remote network RPC. Design coarse-grained DTO boundaries across network hops.</div>
+<div class="pitfall"><strong>⚠️ Pitfall 2 — Ignoring the "First Law of Distributed Objects":</strong> Martin Fowler coined this law: <em>"Don't distribute your objects!"</em> Never take a fine-grained Java object graph (<code>Order.getCustomer().getAddress().getZipCode()</code>) and turn each getter into a remote network RPC. Design coarse-grained DTO boundaries across network hops.</div>
 
 <!-- ===================================================================== -->
 <h2><span class="n">§9</span>Recap &amp; Glossary</h2>
 
 <ul class="recap">
-  <li><strong>LLD = Single Process / Shared Heap:</strong> Nanosecond method calls, `synchronized` / `ReentrantLock` thread safety, SOLID &amp; GoF patterns, atomic JVM failure.</li>
+  <li><strong>LLD = Single Process / Shared Heap:</strong> Nanosecond method calls, <code>synchronized</code> / <code>ReentrantLock</code> thread safety, SOLID &amp; GoF patterns, atomic JVM failure.</li>
   <li><strong>HLD = Multi-Process / Networked Fleet (The 7 Boxes):</strong> Millisecond network hops, partial failures, stateless compute, distributed caching/messaging/sharding/consensus.</li>
   <li><strong>Architectural Thinking = One-Way vs Two-Way Doors:</strong> Spend 80% of upfront design rigor on hard-to-reverse HLD contracts (data models, shard keys, public APIs, consistency boundaries) and keep internal LLD modular via interfaces so boxes can evolve cleanly.</li>
 </ul>
@@ -373,10 +373,10 @@ Imagine building a massive city like New York:
 <div class="gate">
   <h3>🎯 Socratic Verification Gate — Topic 002 (Score &ge; 4/5 Required)</h3>
   <ol>
-    <li><strong><code>[theory]</code>:</strong> Why does a Java `synchronized` block or `ReentrantLock` inside a `@Service` method protect against race conditions in LLD, yet completely fail to stop double-booking in HLD when you scale to 5 pods behind a Load Balancer?</li>
-    <li><strong><code>[practical]</code>:</strong> A developer refactors a monolith by moving `UserRepository` into a separate `UserMicroservice`. Now, rendering a 50-post feed loops 50 times calling `userClient.getUserById(post.authorId)` over HTTP (`2 ms` per call). What did this do to latency, and how do you fix this HLD boundary?</li>
+    <li><strong><code>[theory]</code>:</strong> Why does a Java <code>synchronized</code> block or <code>ReentrantLock</code> inside a <code>@Service</code> method protect against race conditions in LLD, yet completely fail to stop double-booking in HLD when you scale to 5 pods behind a Load Balancer?</li>
+    <li><strong><code>[practical]</code>:</strong> A developer refactors a monolith by moving <code>UserRepository</code> into a separate <code>UserMicroservice</code>. Now, rendering a 50-post feed loops 50 times calling <code>userClient.getUserById(post.authorId)</code> over HTTP (<code>2 ms</code> per call). What did this do to latency, and how do you fix this HLD boundary?</li>
     <li><strong><code>[diagram]</code>:</strong> Using the C4 Model (C1 Context, C2 Containers, C3 Components, C4 Code), state which levels belong in a 45-minute Google HLD interview vs an LLD interview, and where a Hybrid question like "Design a Distributed Rate Limiter" zooms in.</li>
-    <li><strong><code>[trade-offs]</code>:</strong> Give one concrete example of a <strong>Type 1 (One-Way Door)</strong> decision and one <strong>Type 2 (Two-Way Door)</strong> decision when building our flagship app *PulseStream*, and explain how Hexagonal Architecture (Ports &amp; Adapters) keeps Type 2 decisions cheap.</li>
+    <li><strong><code>[trade-offs]</code>:</strong> Give one concrete example of a <strong>Type 1 (One-Way Door)</strong> decision and one <strong>Type 2 (Two-Way Door)</strong> decision when building our flagship app <em>PulseStream</em>, and explain how Hexagonal Architecture (Ports &amp; Adapters) keeps Type 2 decisions cheap.</li>
   </ol>
 </div>
 
